@@ -266,11 +266,11 @@
       '    <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">' +
       (lowStockProds.length
         ? lowStockProds.slice(0, 4).map(function (lp) {
-            return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--warning-bg);">' +
-              '<div><strong style="font-size:13px;">' + esc(lp.name) + '</strong><div class="muted" style="font-size:11.5px;">Stock: ' + lp.stock + ' (Min: ' + lp.minStock + ')</div></div>' +
-              '<a href="#/admin/order-new" class="btn btn-whatsapp btn-sm">Order</a>' +
-              '</div>';
-          }).join('')
+          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--warning-bg);">' +
+            '<div><strong style="font-size:13px;">' + esc(lp.name) + '</strong><div class="muted" style="font-size:11.5px;">Stock: ' + lp.stock + ' (Min: ' + lp.minStock + ')</div></div>' +
+            '<a href="#/admin/order-new" class="btn btn-whatsapp btn-sm">Order</a>' +
+            '</div>';
+        }).join('')
         : '<div class="badge badge-success">All active products are well stocked!</div>') +
       pendingRepairs.slice(0, 2).map(function (pr) {
         return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--info-bg);">' +
