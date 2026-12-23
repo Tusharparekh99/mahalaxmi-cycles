@@ -1,0 +1,24 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Logs & Environment
+*.log
+.env
+.env.*
+!.env.example
+
+# Node / Build (Stage 2 Frontend)
+node_modules/
+dist/
+build/
+
+# Java / Maven (Stage 2 Backend)
+target/
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar

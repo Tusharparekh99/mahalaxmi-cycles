@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F1E36" />
+  <meta name="description" content="MahaLaxmi Cycles — Bicycles, Tricycles, Gas Stoves, Accessories, Spare Parts & Repair Services." />
+  <!-- iOS Safari PWA Support -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MahaLaxmi Cycles" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.svg" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon-192.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>MahaLaxmi Cycles — Retail Shop, Billing &amp; Repair Management</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./assets/css/tokens.css" />
+  <link rel="stylesheet" href="./assets/css/base.css" />
+  <link rel="stylesheet" href="./assets/css/public.css" />
+  <link rel="stylesheet" href="./assets/css/admin.css" />
+</head>
+<body>
+  <!-- Full-Screen Split-Parts Bicycle Assembly Intro Overlay -->
+  <div id="intro-overlay" class="intro-overlay" aria-hidden="true">
+    <div class="intro-bg-grid" aria-hidden="true"></div>
+    <div class="intro-stage-full">
+      <div class="intro-logo-stage" id="intro-logo-slot"></div>
+      <div class="intro-brand-block">
+        <div class="intro-title-mask">
+          <div class="intro-brand"><span>MAHALAXMI</span> <span class="intro-brand-accent">CYCLES</span></div>
+        </div>
+        <div class="intro-sweep"></div>
+        <div class="intro-tagline">BICYCLES &bull; TRICYCLES &bull; GAS STOVES &bull; REPAIRS</div>
+      </div>
+      <button type="button" id="intro-skip-btn" class="btn btn-ghost btn-sm intro-skip">Skip Intro →</button>
+    </div>
+  </div>
+
+  <!-- Custom Bicycle Wheel & Frame Loader Overlay (Active while app actually loads) -->
+  <div id="bicycle-loader" class="bicycle-loader" role="status" aria-live="polite">
+    <div class="loader-box">
+      <div id="loader-svg-slot" class="loader-svg-slot"></div>
+      <p class="loader-text">Pedaling into MahaLaxmi Cycles...</p>
+    </div>
+  </div>
+
+  <!-- Application Root -->
+  <div id="app-root"></div>
+
+  <!-- Reusable Modal Container -->
+  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="toast-container" aria-live="polite"></div>
+
+  <!-- Animated Scroll-to-Top Progress Ring Button -->
+  <button id="scroll-top-btn" class="scroll-top-btn hidden" type="button" aria-label="Scroll to top" title="Back to Top">
+    <svg class="scroll-ring" viewBox="0 0 48 48" aria-hidden="true">
+      <circle class="scroll-ring-bg" cx="24" cy="24" r="20" />
+      <circle id="scroll-ring-progress" class="scroll-ring-fg" cx="24" cy="24" r="20" />
+    </svg>
+    <span class="scroll-top-arrow" aria-hidden="true">&#8593;</span>
+  </button>
+
+  <!-- Scripts (Classic defer order so both HTTP server and local opening work seamlessly) -->
+  <script defer src="./assets/js/svg-art.js"></script>
+  <script defer src="./assets/js/store.js"></script>
+  <script defer src="./assets/js/public-views.js"></script>
+  <script defer src="./assets/js/admin-core.js"></script>
+  <script defer src="./assets/js/admin-catalog.js"></script>
+  <script defer src="./assets/js/admin-pos.js"></script>
+  <script defer src="./assets/js/admin-repairs.js"></script>
+  <script defer src="./assets/js/admin-finance.js"></script>
+  <script defer src="./assets/js/app.js"></script>
+</body>
+</html>
