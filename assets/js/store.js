@@ -648,6 +648,14 @@
         parsed.settings.mapsQuery = 'Shop 10, Sudarshan Shopping Center, Balapir Road, Opposite Adalaj Post Office, Adalaj, Gandhinagar, Gujarat, 382421';
         localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
       }
+      if (parsed && Array.isArray(parsed.admins)) {
+        var migrated = false;
+        parsed.admins.forEach(function (adm) {
+          if (adm.password === 'Tushar@4262') { adm.password = 'DemoAdmin@1'; migrated = true; }
+          if (adm.password === 'Ashvin@7798') { adm.password = 'DemoAdmin@2'; migrated = true; }
+        });
+        if (migrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      }
       return parsed;
     } catch (e) {
       return createInitialState();

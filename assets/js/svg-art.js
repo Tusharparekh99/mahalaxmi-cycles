@@ -2,7 +2,7 @@
   'use strict';
 
   function brandLogoSvg(lightOnDark) {
-    var stroke = lightOnDark ? '#FFFFFF' : '#0F1E36';
+    var stroke = lightOnDark === 'auto' ? 'currentColor' : (lightOnDark ? '#FFFFFF' : '#0F1E36');
     var accent = '#3B82F6';
     return (
       '<svg viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +

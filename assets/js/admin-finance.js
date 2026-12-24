@@ -156,7 +156,7 @@
     return (
       '<div class="page-header"><div><h1 class="page-title">Expense Management</h1><p class="page-sub">Total Shown: <strong class="num">' + global.MLCStore.formatINR(totalExp) + '</strong></p></div>' +
       '<div class="page-header-actions" style="display:flex;gap:8px;"><button type="button" id="add-exp-cat-btn" class="btn btn-outline btn-sm">+ Expense Category</button><button type="button" id="add-exp-btn" class="btn btn-primary">+ Add Expense</button></div></div>' +
-      '<div class="card" style="padding:12px;margin-bottom:14px;"><select id="exp-cat-filter" class="select" style="max-width:260px;"><option value="all">All Categories</option>' +
+      '<div class="card exp-cat-wrap" style="padding:12px;margin-bottom:14px;"><select id="exp-cat-filter" class="select" style="max-width:260px;"><option value="all">All Categories</option>' +
       st.expenseCategories.map(function (ec) { return '<option value="' + esc(ec) + '" ' + (expCatFilter === ec ? 'selected' : '') + '>' + esc(ec) + '</option>'; }).join('') +
       '</select></div>' +
       '<div class="card table-wrap"><table class="table table-responsive-cards"><thead><tr><th>ID</th><th>Date</th><th>Category</th><th>Description</th><th>Method</th><th>Amount</th><th></th></tr></thead><tbody>' +
@@ -246,10 +246,14 @@
       '  <div class="form-group"><label class="form-label">To Date</label><input id="rep-to" class="input" type="date" value="' + esc(reportTo) + '"/></div>' +
       '  <button type="button" id="rep-clear-date" class="btn btn-outline btn-sm">All Dates</button>' +
       '</div>' +
-      '<div class="tabs no-print">' +
+      '<div class="tabs-bar-wrap no-print">' +
+      '  <button type="button" class="tabs-scroll-btn" data-tabs-scroll="-1" aria-label="Previous reports">‹</button>' +
+      '  <div class="tabs">' +
       [{ id: 'sales', label: 'Sales Report' }, { id: 'inventory', label: 'Inventory Valuation' }, { id: 'repairs', label: 'Repair Report' }, { id: 'financial', label: 'Financial Summary' }].map(function (t) {
         return '<button type="button" class="tab-btn ' + (reportTab === t.id ? 'active' : '') + '" data-rep-tab="' + t.id + '">' + t.label + '</button>';
       }).join('') +
+      '  </div>' +
+      '  <button type="button" class="tabs-scroll-btn" data-tabs-scroll="1" aria-label="More reports">›</button>' +
       '</div>' +
       '<div class="card card-body table-wrap">' + bodyHtml + '</div>' +
       pagerHtml

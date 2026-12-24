@@ -27,7 +27,7 @@
       '  <div><h1 class="page-title">Product Management</h1><p class="page-sub">Manage Bicycles, Tricycles, Gas Stoves, Accessories &amp; Spare Parts</p></div>' +
       '  <div class="page-header-actions" style="display:flex;gap:8px;flex-wrap:wrap;"><a href="#/admin/pricing" class="btn btn-outline">Manage Pricing</a><a href="#/admin/product-new" class="btn btn-primary">+ Add Product</a></div>' +
       '</div>' +
-      '<div class="card" style="margin-bottom:14px;padding:12px;display:flex;gap:10px;flex-wrap:wrap;">' +
+      '<div class="card adm-filter-bar" style="margin-bottom:14px;padding:12px;display:flex;gap:10px;flex-wrap:wrap;">' +
       '  <input id="adm-prod-search" class="input" style="flex:1;min-width:200px;" placeholder="Search SKU, name or brand..." value="' + esc(prodSearch) + '"/>' +
       '  <select id="adm-prod-cat" class="select" style="width:220px;"><option value="all">All Categories</option>' +
       st.categories.map(function (c) { return '<option value="' + c.id + '" ' + (prodCatFilter === c.id ? 'selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') +
@@ -278,7 +278,7 @@
     var esc = global.MLCStore.escapeHtml;
     return (
       '<div class="page-header"><div><h1 class="page-title">Supplier Orders (WhatsApp)</h1><p class="page-sub">Add Supplier Name &amp; WhatsApp, choose products &amp; qty, send via WhatsApp, and mark Received to update stock &amp; Public Website</p></div>' +
-      '<a href="#/admin/order-new" class="btn btn-whatsapp">+ Create Supplier Order</a></div>' +
+      '<div class="page-header-actions"><a href="#/admin/order-new" class="btn btn-whatsapp">+ Create Supplier Order</a></div></div>' +
       '<div class="card table-wrap">' +
       '  <table class="table table-responsive-cards">' +
       '    <thead><tr><th>Order ID</th><th>Date</th><th>Supplier &amp; WhatsApp</th><th>Products &amp; Qty</th><th>Status</th><th>Actions</th></tr></thead>' +

@@ -17,7 +17,7 @@
       '      </button>' +
       '    </div>' +
       '    <div style="text-align:center;margin-bottom:18px;">' +
-      '      <div style="width:68px;height:46px;margin:0 auto 10px;">' + global.MLCArt.brandLogoSvg(false) + '</div>' +
+      '      <div style="width:68px;height:46px;margin:0 auto 10px;color:var(--text-primary);">' + global.MLCArt.brandLogoSvg('auto') + '</div>' +
       '      <h1 style="margin:0;font-size:21px;font-weight:800;">' + esc(s.shopName) + ' Admin</h1>' +
       '      <p class="muted" style="margin:4px 0 0;font-size:13px;">Admin-Only Retail &amp; Workshop Login</p>' +
       '    </div>' +
@@ -430,9 +430,13 @@
           global.MLCApp.toast('Invalid Admin credentials. Please check username & password.', 'danger');
           return;
         }
-        global.MLCApp.showLoader(420, 'Opening MahaLaxmi Cycles Admin...');
+        global.MLCApp.showLoader(380, 'Loading...');
         global.MLCApp.toast('Welcome back, ' + admin.name + '!', 'success');
-        global.location.hash = '#/admin';
+        if (global.location.hash === '#/admin') {
+          rerender();
+        } else {
+          global.location.hash = '#/admin';
+        }
       });
       return;
     }

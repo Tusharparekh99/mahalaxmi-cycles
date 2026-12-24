@@ -115,7 +115,7 @@
     document.querySelectorAll('[data-tabs-scroll]').forEach(function (arrow) {
       arrow.addEventListener('click', function () {
         var wrap = arrow.closest('.tabs-bar-wrap');
-        var strip = wrap ? wrap.querySelector('.tabs') : null;
+        var strip = wrap ? wrap.querySelector('.tabs, .pos-cat-strip') : null;
         if (!strip) return;
         var dir = Number(arrow.getAttribute('data-tabs-scroll')) || 1;
         strip.scrollBy({ left: dir * 150, behavior: 'smooth' });
@@ -183,19 +183,13 @@
 
   function initScrollReveal(skipFall) {
     var mainEl = document.querySelector('main');
-    if (!mainEl || skipFall || document.body.classList.contains('is-admin')) return;
-    var items = mainEl.querySelectorAll('.hero-grid > div, .pub-section .section-head, .pub-section .card:not(.loop-item .card), .loop-viewport');
+    if (!mainEl || skipFall) return;
+    var items = mainEl.querySelectorAll('.page-header, .hero-grid > div, .pub-section .section-head, .kpi-grid > *, .kpi-strip > *, .card:not(.loop-item .card), .loop-viewport');
     items.forEach(function (el, idx) {
       el.setAttribute('data-fall', '');
-      el.style.setProperty('--fall-delay', Math.min(idx, 6) * 45 + 'ms');
+      el.style.setProperty('--fall-delay', Math.min(idx, 7) * 38 + 'ms');
     });
-    var loader = document.getElementById('bicycle-loader');
-    var loaderVisible = loader && !loader.classList.contains('hidden');
-    if (loaderVisible) {
-      mainEl.classList.add('fall-pending');
-    } else {
-      mainEl.classList.add('fall-ready');
-    }
+    mainEl.classList.add('fall-ready');
   }
 
   function parseHash() {
@@ -218,11 +212,6 @@
 
   function hideAppLoadSpinner() {
     var loader = document.getElementById('bicycle-loader');
-    var mainEl = document.querySelector('main');
-    if (mainEl && mainEl.classList.contains('fall-pending')) {
-      mainEl.classList.remove('fall-pending');
-      mainEl.classList.add('fall-ready');
-    }
     if (!loader || loader.classList.contains('hidden')) return;
     loader.classList.add('is-fading');
     setTimeout(function () {
@@ -289,11 +278,10 @@
     }
     if (p[0] === 'products') {
       document.body.classList.remove('is-admin');
-      var returningFromDetails = skipNextProductReveal;
       skipNextProductReveal = false;
       root.innerHTML = global.MLCPublic.renderCatalogue(null);
       global.MLCPublic.bindEvents('products', null, rerender);
-      initScrollReveal(!!isInternalRerender || returningFromDetails);
+      initScrollReveal(!!isInternalRerender);
       restoreFocus();
       return;
     }
@@ -445,7 +433,7 @@
       if (moduleKind === 'finance') global.MLCAdminFinance.bindEvents(section, rerender);
       upgradeNativeSelects(root);
       syncTabScrollUI();
-      initScrollReveal(true);
+      initScrollReveal(!!isInternalRerender);
       restoreFocus();
     }
   }

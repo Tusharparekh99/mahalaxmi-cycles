@@ -264,12 +264,37 @@
     gap: 8px;
     width: 100%;
   }
+  .page-header-actions > :only-child,
   .page-header-actions > :first-child:nth-last-child(3) {
     grid-column: 1 / -1;
   }
   .page-header-actions .btn {
     width: 100%;
     justify-content: center;
+  }
+  .tabs-equal-2 {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .tabs-equal-2 .tab-btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+  .adm-filter-bar {
+    display: grid !important;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .adm-filter-bar .mlc-select,
+  .adm-filter-bar .select,
+  .exp-cat-wrap,
+  .exp-cat-wrap .mlc-select,
+  .exp-cat-wrap .select {
+    width: 100% !important;
+    max-width: 100% !important;
   }
 }
 

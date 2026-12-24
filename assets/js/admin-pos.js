@@ -59,11 +59,15 @@
       '  <div class="' + (posState.mobileShowCart ? 'header-desktop-only' : '') + '">' +
       '    <div class="card" style="padding:12px;margin-bottom:12px;">' +
       '      <input id="pos-search" class="input" placeholder="Search product name, SKU, or scan barcode..." value="' + esc(posState.search) + '" style="margin-bottom:10px;"/>' +
-      '      <div class="pos-cat-strip">' +
-      '        <button type="button" class="tab-btn ' + (posState.categoryId === 'all' ? 'active' : '') + '" data-pos-cat="all">All</button>' +
+      '      <div class="tabs-bar-wrap">' +
+      '        <button type="button" class="tabs-scroll-btn" data-tabs-scroll="-1" aria-label="Previous categories" style="margin-bottom:0;">‹</button>' +
+      '        <div class="pos-cat-strip" style="flex:1;min-width:0;">' +
+      '          <button type="button" class="tab-btn ' + (posState.categoryId === 'all' ? 'active' : '') + '" data-pos-cat="all">All</button>' +
       st.categories.filter(function (c) { return c.active; }).map(function (c) {
         return '<button type="button" class="tab-btn ' + (posState.categoryId === c.id ? 'active' : '') + '" data-pos-cat="' + esc(c.id) + '">' + esc(c.name) + '</button>';
       }).join('') +
+      '        </div>' +
+      '        <button type="button" class="tabs-scroll-btn" data-tabs-scroll="1" aria-label="More categories" style="margin-bottom:0;">›</button>' +
       '      </div>' +
       '    </div>' +
       '    <div class="pos-product-grid">' +
@@ -341,7 +345,7 @@
     return (
       '<div class="page-header"><div><h1 class="page-title">Sales &amp; Returns History</h1><p class="page-sub">All generated invoices &amp; sales return records (completed records preserved)</p></div>' +
       '<div class="page-header-actions"><a href="#/admin/pos" class="btn btn-primary">+ New POS Bill</a></div></div>' +
-      '<div class="tabs">' +
+      '<div class="tabs tabs-equal-2">' +
       '  <button type="button" class="tab-btn ' + (salesTab === 'sales' ? 'active' : '') + '" data-sales-tab="sales">Sales History (' + st.invoices.length + ')</button>' +
       '  <button type="button" class="tab-btn ' + (salesTab === 'returns' ? 'active' : '') + '" data-sales-tab="returns">Returns History (' + st.salesReturns.length + ')</button>' +
       '</div>' +
