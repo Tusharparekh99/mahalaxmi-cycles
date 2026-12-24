@@ -181,11 +181,20 @@
     }
   }
 
-  function initScrollReveal(instant) {
-    // Keep page consistent on refresh; subtle opacity-only fade on deliberate tab/route switches
+  function initScrollReveal(skipFall) {
     var mainEl = document.querySelector('main');
-    if (mainEl && !instant && !document.body.classList.contains('is-initial-load')) {
-      mainEl.classList.add('page-enter');
+    if (!mainEl || skipFall || document.body.classList.contains('is-admin')) return;
+    var items = mainEl.querySelectorAll('.hero-grid > div, .pub-section .section-head, .pub-section .card:not(.loop-item .card), .loop-viewport');
+    items.forEach(function (el, idx) {
+      el.setAttribute('data-fall', '');
+      el.style.setProperty('--fall-delay', Math.min(idx, 6) * 45 + 'ms');
+    });
+    var loader = document.getElementById('bicycle-loader');
+    var loaderVisible = loader && !loader.classList.contains('hidden');
+    if (loaderVisible) {
+      mainEl.classList.add('fall-pending');
+    } else {
+      mainEl.classList.add('fall-ready');
     }
   }
 
@@ -200,7 +209,7 @@
     var el = document.getElementById('bicycle-loader');
     if (!el) return;
     var txt = el.querySelector('.loader-text');
-    if (txt && text) txt.textContent = text;
+    if (txt) txt.textContent = text || 'Loading...';
     el.classList.remove('hidden', 'is-fading');
     if (ms) {
       setTimeout(function () { hideAppLoadSpinner(); }, ms);
@@ -209,6 +218,11 @@
 
   function hideAppLoadSpinner() {
     var loader = document.getElementById('bicycle-loader');
+    var mainEl = document.querySelector('main');
+    if (mainEl && mainEl.classList.contains('fall-pending')) {
+      mainEl.classList.remove('fall-pending');
+      mainEl.classList.add('fall-ready');
+    }
     if (!loader || loader.classList.contains('hidden')) return;
     loader.classList.add('is-fading');
     setTimeout(function () {
@@ -491,17 +505,15 @@
   });
 
   document.addEventListener('DOMContentLoaded', function () {
-    document.body.classList.add('is-initial-load');
     initTheme();
     initIntroAndLoader();
     initScrollProgress();
-    renderApp(true);
-    document.body.classList.remove('is-initial-load');
+    renderApp(false);
 
     if (document.readyState === 'complete') {
-      setTimeout(hideAppLoadSpinner, 120);
+      setTimeout(hideAppLoadSpinner, 140);
     } else {
-      window.addEventListener('load', function () { setTimeout(hideAppLoadSpinner, 120); }, { once: true });
+      window.addEventListener('load', function () { setTimeout(hideAppLoadSpinner, 140); }, { once: true });
     }
 
     if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {

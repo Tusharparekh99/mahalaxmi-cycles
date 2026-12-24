@@ -6,6 +6,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -843,19 +845,19 @@ textarea {
   to { width: 250px; }
 }
 
-/* Consistent Page Entry (No Vertical Jump on Refresh) */
-.page-enter {
-  animation: pageFadeIn 180ms ease both;
+/* Up-to-Down Falling Entrance Effect on Refresh / Page Load (Skipped on Back-to-Catalogue) */
+.fall-pending [data-fall] {
+  opacity: 0;
+  transform: translateY(-20px);
 }
 
-@keyframes pageFadeIn {
-  from { opacity: 0.7; }
-  to   { opacity: 1; }
+.fall-ready [data-fall] {
+  animation: fallDownIn 440ms cubic-bezier(0.22, 1, 0.36, 1) var(--fall-delay, 0ms) both;
 }
 
-[data-reveal] {
-  opacity: 1;
-  transform: none;
+@keyframes fallDownIn {
+  from { opacity: 0; transform: translateY(-20px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .detail-reveal {
@@ -1096,18 +1098,18 @@ html.mlc-skip-intro #intro-overlay {
 }
 
 .loader-box {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 20px 28px;
+  background: transparent;
+  border: none;
+  padding: 0;
   text-align: center;
-  box-shadow: var(--shadow-lg);
+  color: #FFFFFF;
 }
 
 .loader-svg-slot {
-  width: 110px;
-  height: 68px;
-  margin: 0 auto 8px;
+  width: 124px;
+  height: 76px;
+  margin: 0 auto 10px;
+  color: #FFFFFF;
 }
 
 .wheel-spin {
@@ -1123,9 +1125,10 @@ html.mlc-skip-intro #intro-overlay {
 
 .loader-text {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+  color: #F8FAFC;
 }
 
 /* Skeleton Loaders */
