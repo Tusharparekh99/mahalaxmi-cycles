@@ -198,85 +198,73 @@
     }
     var maxBar = Math.max.apply(null, chartBars.map(function (b) { return b.value; }).concat([1000]));
 
+    function sortNewestFirst(arr, dateKey) {
+      return arr.slice().sort(function (a, b) {
+        var da = String(a[dateKey] || '');
+        var db = String(b[dateKey] || '');
+        if (da !== db) return db.localeCompare(da);
+        return 0;
+      });
+    }
+
     var recentHtml = '';
     if (dashTab === 'sales') {
       recentHtml = '<table class="table table-responsive-cards"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody>' +
-        activeInvoices.slice(0, 6).map(function (inv) {
+        sortNewestFirst(activeInvoices, 'date').slice(0, 3).map(function (inv) {
           var badge = inv.paymentStatus === 'Paid' ? 'badge-success' : (inv.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-danger');
           return '<tr><td data-label="Invoice"><strong>' + esc(inv.id) + '</strong></td><td data-label="Date">' + esc(inv.date) + '</td><td data-label="Customer">' + esc(inv.customerName) + '</td><td data-label="Total" class="num">' + global.MLCStore.formatINRCompact(inv.grandTotal) + '</td><td data-label="Status"><span class="badge ' + badge + '">' + esc(inv.paymentStatus) + '</span></td><td><a href="#/admin/invoice/' + encodeURIComponent(inv.id) + '" class="btn btn-outline btn-sm">View</a></td></tr>';
         }).join('') + '</tbody></table>';
     } else if (dashTab === 'repairs') {
-      recentHtml = '<table class="table table-responsive-cards"><thead><tr><th>Job ID</th><th>Customer</th><th>Product</th><th>Status</th><th>Balance</th><th></th></tr></thead><tbody>' +
-        st.repairs.slice(0, 6).map(function (r) {
-          return '<tr><td data-label="Job ID"><strong>' + esc(r.id) + '</strong></td><td data-label="Customer">' + esc(r.customerName) + '</td><td data-label="Product">' + esc(r.productType + ' — ' + r.brand) + '</td><td data-label="Status"><span class="badge badge-info">' + esc(r.status) + '</span></td><td data-label="Balance" class="num">' + global.MLCStore.formatINRCompact(r.balance) + '</td><td><a href="#/admin/repair/' + encodeURIComponent(r.id) + '" class="btn btn-outline btn-sm">Open</a></td></tr>';
+      recentHtml = '<table class="table table-responsive-cards"><thead><tr><th>Job ID</th><th>Date</th><th>Customer</th><th>Product</th><th>Status</th><th>Balance</th><th></th></tr></thead><tbody>' +
+        sortNewestFirst(st.repairs, 'dateReceived').slice(0, 3).map(function (r) {
+          return '<tr><td data-label="Job ID"><strong>' + esc(r.id) + '</strong></td><td data-label="Date">' + esc(r.dateReceived) + '</td><td data-label="Customer">' + esc(r.customerName) + '</td><td data-label="Product">' + esc(r.productType + ' — ' + r.brand) + '</td><td data-label="Status"><span class="badge badge-info">' + esc(r.status) + '</span></td><td data-label="Balance" class="num">' + global.MLCStore.formatINRCompact(r.balance) + '</td><td><a href="#/admin/repair/' + encodeURIComponent(r.id) + '" class="btn btn-outline btn-sm">Open</a></td></tr>';
         }).join('') + '</tbody></table>';
     } else if (dashTab === 'orders') {
-      recentHtml = '<table class="table table-responsive-cards"><thead><tr><th>Order</th><th>Supplier</th><th>WhatsApp</th><th>Items</th><th>Status</th><th></th></tr></thead><tbody>' +
-        st.supplierOrders.slice(0, 6).map(function (o) {
+      recentHtml = '<table class="table table-responsive-cards"><thead><tr><th>Order</th><th>Date</th><th>Supplier</th><th>WhatsApp</th><th>Items</th><th>Status</th><th></th></tr></thead><tbody>' +
+        sortNewestFirst(st.supplierOrders, 'date').slice(0, 3).map(function (o) {
           var bc = o.status === 'Received' ? 'badge-success' : (o.status === 'Ordered' ? 'badge-info' : 'badge-warning');
-          return '<tr><td data-label="Order"><strong>' + esc(o.id) + '</strong></td><td data-label="Supplier">' + esc(o.supplierName) + '</td><td data-label="WhatsApp">' + esc(o.supplierWhatsapp) + '</td><td data-label="Items">' + o.items.length + ' items</td><td data-label="Status"><span class="badge ' + bc + '">' + esc(o.status) + '</span></td><td><a href="#/admin/orders" class="btn btn-outline btn-sm">Manage</a></td></tr>';
+          return '<tr><td data-label="Order"><strong>' + esc(o.id) + '</strong></td><td data-label="Date">' + esc(o.date) + '</td><td data-label="Supplier">' + esc(o.supplierName) + '</td><td data-label="WhatsApp">' + esc(o.supplierWhatsapp) + '</td><td data-label="Items">' + o.items.length + ' items</td><td data-label="Status"><span class="badge ' + bc + '">' + esc(o.status) + '</span></td><td><a href="#/admin/orders" class="btn btn-outline btn-sm">Manage</a></td></tr>';
         }).join('') + '</tbody></table>';
     } else {
-      recentHtml = '<table class="table table-responsive-cards"><thead><tr><th>Customer ID</th><th>Name</th><th>Mobile</th><th>City</th><th></th></tr></thead><tbody>' +
-        st.customers.slice(0, 6).map(function (c) {
-          return '<tr><td data-label="ID"><strong>' + esc(c.id) + '</strong></td><td data-label="Name">' + esc(c.name) + '</td><td data-label="Mobile">' + esc(c.mobile) + '</td><td data-label="City">' + esc(c.city || '-') + '</td><td><a href="#/admin/customer/' + encodeURIComponent(c.id) + '" class="btn btn-outline btn-sm">Profile</a></td></tr>';
+      recentHtml = '<table class="table table-responsive-cards"><thead><tr><th>Customer ID</th><th>Joined</th><th>Name</th><th>Mobile</th><th>City</th><th></th></tr></thead><tbody>' +
+        sortNewestFirst(st.customers, 'createdAt').slice(0, 3).map(function (c) {
+          return '<tr><td data-label="ID"><strong>' + esc(c.id) + '</strong></td><td data-label="Joined">' + esc(c.createdAt || '-') + '</td><td data-label="Name">' + esc(c.name) + '</td><td data-label="Mobile">' + esc(c.mobile) + '</td><td data-label="City">' + esc(c.city || '-') + '</td><td><a href="#/admin/customer/' + encodeURIComponent(c.id) + '" class="btn btn-outline btn-sm">Profile</a></td></tr>';
         }).join('') + '</tbody></table>';
     }
 
     return (
       '<div class="page-header">' +
       '  <div><h1 class="page-title">Dashboard Overview</h1><p class="page-sub">Live retail store, workshop &amp; stock summary for ' + esc(st.settings.shopName) + '</p></div>' +
-      '  <div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '  <div class="page-header-actions" style="display:flex;gap:8px;flex-wrap:wrap;">' +
       '    <a href="#/admin/pos" class="btn btn-primary">+ New POS Bill</a>' +
       '    <a href="#/admin/repair-new" class="btn btn-outline">+ Register Repair</a>' +
       '    <a href="#/admin/order-new" class="btn btn-whatsapp">+ WhatsApp Order</a>' +
       '  </div>' +
       '</div>' +
       '<div class="kpi-grid">' +
-      '  <div class="card card-hover kpi-card" data-reveal><div class="kpi-label">Today\'s Sales <span class="tip" data-tip="Non-GST sales billed today">i</span></div><div class="kpi-value num">' + global.MLCStore.formatINRCompact(todaySalesVal) + '</div></div>' +
-      '  <div class="card card-hover kpi-card" data-reveal><div class="kpi-label">Monthly Sales</div><div class="kpi-value num">' + global.MLCStore.formatINRCompact(monthlySalesVal) + '</div></div>' +
-      '  <div class="card card-hover kpi-card" data-reveal><div class="kpi-label">Pending Repairs</div><div class="kpi-value num" style="color:var(--warning-text);">' + pendingRepairs.length + '</div></div>' +
-      '  <div class="card card-hover kpi-card" data-reveal><div class="kpi-label">Outstanding Balances</div><div class="kpi-value num" style="color:var(--danger-text);">' + global.MLCStore.formatINRCompact(totalOutstanding) + '</div></div>' +
+      '  <a href="#/admin/sales" class="card kpi-card kpi-card-link"><div class="kpi-label">Today\'s Sales <span>→</span></div><div class="kpi-value num">' + global.MLCStore.formatINRCompact(todaySalesVal) + '</div></a>' +
+      '  <a href="#/admin/reports" class="card kpi-card kpi-card-link"><div class="kpi-label">Monthly Sales <span>→</span></div><div class="kpi-value num">' + global.MLCStore.formatINRCompact(monthlySalesVal) + '</div></a>' +
+      '  <a href="#/admin/repairs" class="card kpi-card kpi-card-link"><div class="kpi-label">Pending Repairs <span>→</span></div><div class="kpi-value num" style="color:var(--warning-text);">' + pendingRepairs.length + '</div></a>' +
+      '  <a href="#/admin/payments" class="card kpi-card kpi-card-link"><div class="kpi-label">Outstanding Balances <span>→</span></div><div class="kpi-value num" style="color:var(--danger-text);">' + global.MLCStore.formatINRCompact(totalOutstanding) + '</div></a>' +
       '</div>' +
       '<div class="kpi-strip">' +
-      '  <div class="card kpi-mini"><div class="muted" style="font-size:11.5px;">Products</div><div class="kpi-mini-val num">' + st.products.length + '</div></div>' +
-      '  <div class="card kpi-mini"><div class="muted" style="font-size:11.5px;">Categories</div><div class="kpi-mini-val num">' + st.categories.length + '</div></div>' +
-      '  <div class="card kpi-mini"><div class="muted" style="font-size:11.5px;">Customers</div><div class="kpi-mini-val num">' + st.customers.length + '</div></div>' +
-      '  <div class="card kpi-mini"><div class="muted" style="font-size:11.5px;">Total Stock Units</div><div class="kpi-mini-val num">' + totalStockItems + '</div></div>' +
-      '  <div class="card kpi-mini"><div class="muted" style="font-size:11.5px;">Total Sales (All)</div><div class="kpi-mini-val num">' + global.MLCStore.formatINRCompact(totalSalesVal) + '</div></div>' +
-      '  <div class="card kpi-mini"><div class="muted" style="font-size:11.5px;">Received Purchases</div><div class="kpi-mini-val num">' + global.MLCStore.formatINRCompact(receivedOrdersVal) + '</div></div>' +
-      '  <div class="card kpi-mini"><div class="muted" style="font-size:11.5px;">Low Stock Items</div><div class="kpi-mini-val num" style="color:var(--warning-text);">' + lowStockProds.length + '</div></div>' +
-      '  <div class="card kpi-mini"><div class="muted" style="font-size:11.5px;">Completed Repairs</div><div class="kpi-mini-val num" style="color:var(--success-text);">' + completedRepairs.length + '</div></div>' +
-      '  <div class="card kpi-mini"><div class="muted" style="font-size:11.5px;">Total Expenses</div><div class="kpi-mini-val num">' + global.MLCStore.formatINRCompact(totalExpenses) + '</div></div>' +
+      '  <a href="#/admin/products" class="card kpi-mini kpi-card-link"><div class="muted" style="font-size:11.5px;">Products</div><div class="kpi-mini-val num">' + st.products.length + '</div></a>' +
+      '  <a href="#/admin/categories" class="card kpi-mini kpi-card-link"><div class="muted" style="font-size:11.5px;">Categories</div><div class="kpi-mini-val num">' + st.categories.length + '</div></a>' +
+      '  <a href="#/admin/customers" class="card kpi-mini kpi-card-link"><div class="muted" style="font-size:11.5px;">Customers</div><div class="kpi-mini-val num">' + st.customers.length + '</div></a>' +
+      '  <a href="#/admin/inventory" class="card kpi-mini kpi-card-link"><div class="muted" style="font-size:11.5px;">Total Stock Units</div><div class="kpi-mini-val num">' + totalStockItems + '</div></a>' +
+      '  <a href="#/admin/sales" class="card kpi-mini kpi-card-link"><div class="muted" style="font-size:11.5px;">Total Sales (All)</div><div class="kpi-mini-val num">' + global.MLCStore.formatINRCompact(totalSalesVal) + '</div></a>' +
+      '  <a href="#/admin/orders" class="card kpi-mini kpi-card-link"><div class="muted" style="font-size:11.5px;">Received Purchases</div><div class="kpi-mini-val num">' + global.MLCStore.formatINRCompact(receivedOrdersVal) + '</div></a>' +
+      '  <a href="#/admin/inventory-low" class="card kpi-mini kpi-card-link"><div class="muted" style="font-size:11.5px;">Low Stock Items</div><div class="kpi-mini-val num" style="color:var(--warning-text);">' + lowStockProds.length + '</div></a>' +
+      '  <a href="#/admin/repairs" class="card kpi-mini kpi-card-link"><div class="muted" style="font-size:11.5px;">Completed Repairs</div><div class="kpi-mini-val num" style="color:var(--success-text);">' + completedRepairs.length + '</div></a>' +
+      '  <a href="#/admin/expenses" class="card kpi-mini kpi-card-link"><div class="muted" style="font-size:11.5px;">Total Expenses</div><div class="kpi-mini-val num">' + global.MLCStore.formatINRCompact(totalExpenses) + '</div></a>' +
       '</div>' +
-      '<div class="grid-2" style="margin-bottom:16px;">' +
-      '  <div class="card">' +
-      '    <div class="card-header"><strong>Sales Overview</strong><div style="display:flex;gap:6px;"><button type="button" class="btn btn-sm ' + (chartRange === '7' ? 'btn-primary' : 'btn-outline') + '" data-chart-range="7">7 Days</button><button type="button" class="btn btn-sm ' + (chartRange === '14' ? 'btn-primary' : 'btn-outline') + '" data-chart-range="14">14 Days</button></div></div>' +
-      '    <div class="card-body">' +
-      '      <div class="bar-chart">' +
+      '<div class="card" style="margin-bottom:16px;">' +
+      '  <div class="card-header"><strong>Sales Overview</strong><div style="display:flex;gap:6px;"><button type="button" class="btn btn-sm ' + (chartRange === '7' ? 'btn-primary' : 'btn-outline') + '" data-chart-range="7">7 Days</button><button type="button" class="btn btn-sm ' + (chartRange === '14' ? 'btn-primary' : 'btn-outline') + '" data-chart-range="14">14 Days</button></div></div>' +
+      '  <div class="card-body">' +
+      '    <div class="bar-chart">' +
       chartBars.map(function (b) {
         var h = Math.max(4, Math.round((b.value / maxBar) * 125));
         return '<div class="bar-col" title="' + b.label + ': ' + global.MLCStore.formatINRCompact(b.value) + '"><div class="bar-fill" style="height:' + h + 'px;"></div><span class="bar-label">' + b.label.split(' ')[0] + '</span></div>';
-      }).join('') +
-      '      </div>' +
-      '    </div>' +
-      '  </div>' +
-      '  <div class="card">' +
-      '    <div class="card-header"><strong>Low Stock &amp; Repair Alerts</strong><a href="#/admin/inventory" class="btn btn-ghost btn-sm">View Stock →</a></div>' +
-      '    <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">' +
-      (lowStockProds.length
-        ? lowStockProds.slice(0, 4).map(function (lp) {
-          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--warning-bg);">' +
-            '<div><strong style="font-size:13px;">' + esc(lp.name) + '</strong><div class="muted" style="font-size:11.5px;">Stock: ' + lp.stock + ' (Min: ' + lp.minStock + ')</div></div>' +
-            '<a href="#/admin/order-new" class="btn btn-whatsapp btn-sm">Order</a>' +
-            '</div>';
-        }).join('')
-        : '<div class="badge badge-success">All active products are well stocked!</div>') +
-      pendingRepairs.slice(0, 2).map(function (pr) {
-        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--info-bg);">' +
-          '<div><strong style="font-size:13px;">' + esc(pr.id + ' · ' + pr.customerName) + '</strong><div class="muted" style="font-size:11.5px;">' + esc(pr.productType + ' (' + pr.status + ')') + '</div></div>' +
-          '<a href="#/admin/repair/' + encodeURIComponent(pr.id) + '" class="btn btn-primary btn-sm">Update</a>' +
-          '</div>';
       }).join('') +
       '    </div>' +
       '  </div>' +

@@ -3,7 +3,10 @@
 
   var prodSearch = '';
   var prodCatFilter = 'all';
+  var prodPage = 1;
   var invTab = 'all';
+  var invPage = 1;
+  var ledgerPage = 1;
 
   function renderProductsList() {
     var st = global.MLCStore.getState();
@@ -14,11 +17,15 @@
       if (prodCatFilter !== 'all' && p.categoryId !== prodCatFilter) return false;
       return true;
     });
+    var pageSize = 8;
+    var maxP = Math.max(1, Math.ceil(list.length / pageSize));
+    if (prodPage > maxP) prodPage = maxP;
+    var slice = list.slice((prodPage - 1) * pageSize, prodPage * pageSize);
 
     return (
       '<div class="page-header">' +
       '  <div><h1 class="page-title">Product Management</h1><p class="page-sub">Manage Bicycles, Tricycles, Gas Stoves, Accessories &amp; Spare Parts</p></div>' +
-      '  <div style="display:flex;gap:8px;flex-wrap:wrap;"><a href="#/admin/pricing" class="btn btn-outline">Manage Pricing</a><a href="#/admin/product-new" class="btn btn-primary">+ Add Product</a></div>' +
+      '  <div class="page-header-actions" style="display:flex;gap:8px;flex-wrap:wrap;"><a href="#/admin/pricing" class="btn btn-outline">Manage Pricing</a><a href="#/admin/product-new" class="btn btn-primary">+ Add Product</a></div>' +
       '</div>' +
       '<div class="card" style="margin-bottom:14px;padding:12px;display:flex;gap:10px;flex-wrap:wrap;">' +
       '  <input id="adm-prod-search" class="input" style="flex:1;min-width:200px;" placeholder="Search SKU, name or brand..." value="' + esc(prodSearch) + '"/>' +
@@ -30,7 +37,7 @@
       '  <table class="table table-responsive-cards">' +
       '    <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Sell Price</th><th>Stock</th><th>Public Web</th><th>Status</th><th>Actions</th></tr></thead>' +
       '    <tbody>' +
-      list.map(function (p) {
+      slice.map(function (p) {
         var stockCls = p.stock <= 0 ? 'badge-danger' : (p.stock <= p.minStock ? 'badge-warning' : 'badge-success');
         var shownPublic = p.active && p.arrived && p.stock > 0;
         return (
@@ -51,7 +58,8 @@
       }).join('') +
       '    </tbody>' +
       '  </table>' +
-      '</div>'
+      '</div>' +
+      global.MLCStore.renderPagination(list.length, pageSize, prodPage, 'data-prod-page')
     );
   }
 
@@ -114,15 +122,15 @@
     var sorted = st.categories.slice().sort(function (a, b) { return a.order - b.order; });
     return (
       '<div class="page-header"><div><h1 class="page-title">Category &amp; Subcategory Management</h1><p class="page-sub">Dynamic categories without changing source code; deletion guarded if products exist</p></div>' +
-      '<button type="button" id="add-cat-btn" class="btn btn-primary">+ New Main Category</button></div>' +
+      '<div class="page-header-actions"><button type="button" id="add-cat-btn" class="btn btn-primary">+ New Main Category</button></div></div>' +
       '<div class="grid-2">' +
       sorted.map(function (c) {
         var prodCount = st.products.filter(function (p) { return p.categoryId === c.id; }).length;
         return (
           '<div class="card">' +
           '  <div class="card-header">' +
-          '    <div><strong>' + esc(c.order + '. ' + c.name) + '</strong> <span class="badge ' + (c.active ? 'badge-success' : 'badge-danger') + '">' + (c.active ? 'Active' : 'Inactive') + '</span> <span class="badge badge-neutral">' + prodCount + ' products</span></div>' +
-          '    <div style="display:flex;gap:6px;">' +
+          '    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><strong>' + esc(c.order + '. ' + c.name) + '</strong> <span class="badge ' + (c.active ? 'badge-success' : 'badge-danger') + '">' + (c.active ? 'Active' : 'Inactive') + '</span> <span class="badge badge-neutral">' + prodCount + ' products</span></div>' +
+          '    <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
           '      <button type="button" class="btn btn-outline btn-sm" data-add-sub="' + esc(c.id) + '">+ Sub</button>' +
           '      <button type="button" class="btn btn-ghost btn-sm" data-toggle-cat="' + esc(c.id) + '">' + (c.active ? 'Hide' : 'Show') + '</button>' +
           '      <button type="button" class="btn btn-ghost btn-sm" data-del-cat="' + esc(c.id) + '">Delete</button>' +
@@ -182,10 +190,14 @@
       if (invTab === 'out') return p.stock <= 0;
       return true;
     });
+    var pageSize = 8;
+    var maxP = Math.max(1, Math.ceil(filtered.length / pageSize));
+    if (invPage > maxP) invPage = maxP;
+    var slice = filtered.slice((invPage - 1) * pageSize, invPage * pageSize);
 
     return (
       '<div class="page-header"><div><h1 class="page-title">Inventory &amp; Stock Management</h1><p class="page-sub">Live stock levels, valuation, adjustments &amp; movement history</p></div>' +
-      '<div style="display:flex;gap:8px;"><a href="#/admin/stock-history" class="btn btn-outline">Movement Ledger</a><a href="#/admin/order-new" class="btn btn-whatsapp">+ Order Stock</a></div></div>' +
+      '<div class="page-header-actions" style="display:flex;gap:8px;"><a href="#/admin/stock-history" class="btn btn-outline">Movement Ledger</a><a href="#/admin/order-new" class="btn btn-whatsapp">+ Order Stock</a></div></div>' +
       '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">' +
       '  <div class="card kpi-card"><div class="kpi-label">Stock Valuation (Cost)</div><div class="kpi-value num">' + global.MLCStore.formatINRCompact(costVal) + '</div></div>' +
       '  <div class="card kpi-card"><div class="kpi-label">Stock Valuation (Retail)</div><div class="kpi-value num">' + global.MLCStore.formatINRCompact(sellVal) + '</div></div>' +
@@ -201,7 +213,7 @@
       '  <table class="table table-responsive-cards">' +
       '    <thead><tr><th>SKU</th><th>Product</th><th>Available</th><th>Min Level</th><th>Cost Value</th><th>Adjust Stock</th></tr></thead>' +
       '    <tbody>' +
-      filtered.map(function (p) {
+      slice.map(function (p) {
         var bCls = p.stock <= 0 ? 'badge-danger' : (p.stock <= p.minStock ? 'badge-warning' : 'badge-success');
         return (
           '<tr>' +
@@ -219,13 +231,19 @@
       }).join('') +
       '    </tbody>' +
       '  </table>' +
-      '</div>'
+      '</div>' +
+      global.MLCStore.renderPagination(filtered.length, pageSize, invPage, 'data-inv-page')
     );
   }
 
   function renderStockHistory() {
     var st = global.MLCStore.getState();
     var esc = global.MLCStore.escapeHtml;
+    var pageSize = 8;
+    var maxP = Math.max(1, Math.ceil(st.stockLedger.length / pageSize));
+    if (ledgerPage > maxP) ledgerPage = maxP;
+    var slice = st.stockLedger.slice((ledgerPage - 1) * pageSize, ledgerPage * pageSize);
+
     return (
       '<div class="page-header"><div><h1 class="page-title">Stock Movement History</h1><p class="page-sub">Immutable audit ledger of every stock change</p></div>' +
       '<a href="#/admin/inventory" class="btn btn-outline">← Back to Inventory</a></div>' +
@@ -233,7 +251,7 @@
       '  <table class="table table-responsive-cards">' +
       '    <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Prev</th><th>Change</th><th>New</th><th>Ref</th><th>Admin / Remarks</th></tr></thead>' +
       '    <tbody>' +
-      st.stockLedger.map(function (l) {
+      slice.map(function (l) {
         var cls = l.delta >= 0 ? 'badge-success' : 'badge-danger';
         return (
           '<tr>' +
@@ -250,7 +268,8 @@
       }).join('') +
       '    </tbody>' +
       '  </table>' +
-      '</div>'
+      '</div>' +
+      global.MLCStore.renderPagination(st.stockLedger.length, pageSize, ledgerPage, 'data-ledger-page')
     );
   }
 
@@ -325,7 +344,7 @@
   function renderOrderRowHtml(products, idx) {
     var esc = global.MLCStore.escapeHtml;
     return (
-      '<div class="card" style="padding:10px;display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:center;" data-ord-row="' + idx + '">' +
+      '<div class="card ord-row-grid" data-ord-row="' + idx + '">' +
       '  <select class="select" name="productId">' +
       products.map(function (p) {
         return '<option value="' + p.id + '" data-cost="' + p.supplierPrice + '">' + esc(p.code + ' — ' + p.name + ' (Stock: ' + p.stock + ')') + '</option>';
@@ -365,8 +384,11 @@
     if (section === 'products') {
       var sEl = document.getElementById('adm-prod-search');
       var cEl = document.getElementById('adm-prod-cat');
-      if (sEl) sEl.addEventListener('input', function () { prodSearch = sEl.value; rerender(); });
-      if (cEl) cEl.addEventListener('change', function () { prodCatFilter = cEl.value; rerender(); });
+      if (sEl) sEl.addEventListener('input', function () { prodSearch = sEl.value; prodPage = 1; rerender(); });
+      if (cEl) cEl.addEventListener('change', function () { prodCatFilter = cEl.value; prodPage = 1; rerender(); });
+      document.querySelectorAll('[data-prod-page]').forEach(function (btn) {
+        btn.addEventListener('click', function () { prodPage = Number(btn.getAttribute('data-prod-page')) || 1; rerender(); });
+      });
       document.querySelectorAll('[data-toggle-prod]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var id = btn.getAttribute('data-toggle-prod');
@@ -556,7 +578,13 @@
 
     if (section === 'inventory') {
       document.querySelectorAll('[data-inv-tab]').forEach(function (btn) {
-        btn.addEventListener('click', function () { invTab = btn.getAttribute('data-inv-tab'); rerender(); });
+        btn.addEventListener('click', function () { invTab = btn.getAttribute('data-inv-tab'); invPage = 1; rerender(); });
+      });
+      document.querySelectorAll('[data-inv-page]').forEach(function (btn) {
+        btn.addEventListener('click', function () { invPage = Number(btn.getAttribute('data-inv-page')) || 1; rerender(); });
+      });
+      document.querySelectorAll('[data-ledger-page]').forEach(function (btn) {
+        btn.addEventListener('click', function () { ledgerPage = Number(btn.getAttribute('data-ledger-page')) || 1; rerender(); });
       });
       document.querySelectorAll('[data-adj-stock]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -678,6 +706,7 @@
   }
 
   global.MLCAdminCatalog = {
+    setInvTab: function (tab) { invTab = tab; invPage = 1; },
     renderProductsList: renderProductsList,
     renderProductForm: renderProductForm,
     renderCategories: renderCategories,

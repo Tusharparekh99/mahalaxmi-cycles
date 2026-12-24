@@ -98,13 +98,16 @@
   var revealObserver = null;
   function initScrollReveal(instant) {
     if (revealObserver) revealObserver.disconnect();
-    var nodes = document.querySelectorAll('[data-reveal], main .card, .pub-section .section-head, .hero-grid > div');
+    var isAdminPage = document.body.classList.contains('is-admin');
+    var nodes = isAdminPage
+      ? document.querySelectorAll('[data-reveal]')
+      : document.querySelectorAll('[data-reveal], main .card:not(.loop-item .card), .pub-section .section-head, .hero-grid > div');
     nodes.forEach(function (el, idx) {
       if (!el.hasAttribute('data-reveal')) el.setAttribute('data-reveal', '');
-      el.style.setProperty('--reveal-delay', ((idx % 6) * 45) + 'ms');
-      if (instant) el.classList.add('revealed');
+      el.style.setProperty('--reveal-delay', ((idx % 4) * 35) + 'ms');
+      if (instant || isAdminPage) el.classList.add('revealed');
     });
-    if (instant) return;
+    if (instant || isAdminPage) return;
 
     if (!('IntersectionObserver' in window)) {
       nodes.forEach(function (el) { el.classList.add('revealed'); });
@@ -169,6 +172,13 @@
     }, 180);
   }
 
+  var skipNextProductReveal = false;
+
+  function navigateBackToCatalogue() {
+    skipNextProductReveal = true;
+    global.location.hash = '#/products';
+  }
+
   function renderApp(isInternalRerender) {
     var root = document.getElementById('app-root');
     if (!root) return;
@@ -199,10 +209,12 @@
     }
     if (p[0] === 'products') {
       document.body.classList.remove('is-admin');
+      var returningFromDetails = skipNextProductReveal;
+      skipNextProductReveal = false;
       root.innerHTML = global.MLCPublic.renderCatalogue(null);
       global.MLCPublic.bindEvents('products', null, rerender);
-      if (!isInternalRerender) renderSkeletonGrid('pub-catalog-grid', 4);
-      initScrollReveal(!!isInternalRerender);
+      if (!isInternalRerender && !returningFromDetails) renderSkeletonGrid('pub-catalog-grid', 4);
+      initScrollReveal(!!isInternalRerender || returningFromDetails);
       restoreFocus();
       return;
     }
@@ -284,6 +296,10 @@
       } else if (sub === 'inventory') {
         moduleKind = 'catalog';
         innerHtml = global.MLCAdminCatalog.renderInventory();
+      } else if (sub === 'inventory-low') {
+        moduleKind = 'catalog'; section = 'inventory';
+        if (!isInternalRerender && global.MLCAdminCatalog.setInvTab) global.MLCAdminCatalog.setInvTab('low');
+        innerHtml = global.MLCAdminCatalog.renderInventory();
       } else if (sub === 'stock-history') {
         moduleKind = 'catalog'; section = 'inventory';
         innerHtml = global.MLCAdminCatalog.renderStockHistory();
@@ -338,7 +354,7 @@
 
       var navSection = sub === 'product-new' || sub === 'product-edit' ? 'products'
         : (sub === 'order-new' ? 'orders'
-        : (sub === 'stock-history' ? 'inventory'
+        : (sub === 'stock-history' || sub === 'inventory-low' ? 'inventory'
         : (sub === 'invoice' || sub === 'return' ? 'sales'
         : (sub === 'repair-new' || sub === 'repair' || sub === 'repair-invoice' ? 'repairs'
         : (sub === 'customer' ? 'customers' : sub)))));
@@ -382,6 +398,13 @@
   });
 
   document.addEventListener('click', function (e) {
+    if (!e.target.closest('.mlc-select')) {
+      document.querySelectorAll('.mlc-select.is-open').forEach(function (sel) {
+        sel.classList.remove('is-open');
+        var t = sel.querySelector('.mlc-select-trigger');
+        if (t) t.setAttribute('aria-expanded', 'false');
+      });
+    }
     if (e.target.closest('[data-action="toggle-theme"]')) {
       toggleTheme();
     }
@@ -392,7 +415,7 @@
 
   global.addEventListener('hashchange', function () {
     window.scrollTo(0, 0);
-    if (parseHash().parts[0] === 'products' && global.MLCPublic && global.MLCPublic.resetCatalogFilters) {
+    if (parseHash().parts[0] === 'products' && !skipNextProductReveal && global.MLCPublic && global.MLCPublic.resetCatalogFilters) {
       global.MLCPublic.resetCatalogFilters();
     }
     renderApp(false);
@@ -420,6 +443,7 @@
     openModal: openModal,
     closeModal: closeModal,
     showLoader: showLoader,
+    navigateBackToCatalogue: navigateBackToCatalogue,
     rerender: renderApp
   };
 })(window);

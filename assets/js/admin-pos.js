@@ -17,6 +17,9 @@
     notes: '',
     mobileShowCart: false
   };
+  var salesTab = 'sales';
+  var salesPage = 1;
+  var returnsPage = 1;
 
   function calcPosTotals() {
     var subtotal = posState.cart.reduce(function (s, item) {
@@ -49,10 +52,10 @@
 
     return (
       '<div class="page-header">' +
-      '  <div><h1 class="page-title">POS Billing (Non-GST)</h1><p class="page-sub">Fast mobile &amp; counter billing with admin-only negotiation price guide</p></div>' +
-      '  <div style="display:flex;gap:8px;"><a href="#/admin/sales" class="btn btn-outline btn-sm">Sales History</a><button type="button" id="pos-clear-btn" class="btn btn-ghost btn-sm">Clear Cart</button></div>' +
+      '  <div><h1 class="page-title">POS Billing</h1><p class="page-sub">Fast mobile &amp; counter billing with admin-only negotiation price guide</p></div>' +
+      '  <div class="page-header-actions" style="display:flex;gap:8px;"><a href="#/admin/sales" class="btn btn-outline btn-sm">Sales History</a><button type="button" id="pos-clear-btn" class="btn btn-ghost btn-sm">Clear Cart</button></div>' +
       '</div>' +
-      '<div class="pos-layout">' +
+      '<div class="pos-layout ' + (!posState.mobileShowCart && posState.cart.length ? 'has-mobile-cart' : '') + '">' +
       '  <div class="' + (posState.mobileShowCart ? 'header-desktop-only' : '') + '">' +
       '    <div class="card" style="padding:12px;margin-bottom:12px;">' +
       '      <input id="pos-search" class="input" placeholder="Search product name, SKU, or scan barcode..." value="' + esc(posState.search) + '" style="margin-bottom:10px;"/>' +
@@ -146,7 +149,7 @@
         : '') +
       '      <div style="padding:10px;border-radius:var(--radius-sm);background:var(--bg-subtle);border:1px solid var(--border-color);margin-bottom:12px;font-size:13px;">' +
       '        <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong class="num">' + global.MLCStore.formatINR(totals.subtotal) + '</strong></div>' +
-      '        <div style="display:flex;justify-content:space-between;font-size:17px;margin-top:4px;color:var(--blue-600);"><strong>Grand Total (Non-GST)</strong><strong class="num">' + global.MLCStore.formatINR(totals.grandTotal) + '</strong></div>' +
+      '        <div style="display:flex;justify-content:space-between;font-size:17px;margin-top:4px;color:var(--blue-600);"><strong>Grand Total</strong><strong class="num">' + global.MLCStore.formatINR(totals.grandTotal) + '</strong></div>' +
       '        <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px;" class="muted"><span>Paid: ' + global.MLCStore.formatINR(totals.paid) + '</span><span>Balance: ' + global.MLCStore.formatINR(totals.balance) + '</span></div>' +
       '      </div>' +
       '      <button type="button" id="pos-generate-btn" class="btn btn-primary btn-lg" style="width:100%;">Generate Invoice</button>' +
@@ -181,59 +184,95 @@
     waLines.push('UPI: ' + s.upiId, 'Thank you for shopping at ' + s.shopName + '!');
     var waUrl = global.MLCStore.buildWhatsAppUrl(inv.customerMobile || s.whatsapp, waLines.join('\n'));
 
+    var statusBadgeCls = inv.status === 'Cancelled' ? 'badge-danger' : (inv.paymentStatus === 'Paid' ? 'badge-success' : (inv.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-danger'));
+    var statusLabel = inv.status === 'Cancelled' ? 'Cancelled' : inv.paymentStatus;
+
     return (
-      '<div class="page-header no-print">' +
-      '  <div><h1 class="page-title">Invoice Preview — ' + esc(inv.id) + '</h1><p class="page-sub">Non-GST Retail Invoice (A4 &amp; Mobile Ready, No Signature Block)</p></div>' +
-      '  <div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<div class="invoice-top-bar no-print">' +
+      '  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
       '    <a href="#/admin/sales" class="btn btn-outline btn-sm">← Sales History</a>' +
-      '    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Print / Download PDF</button>' +
+      '    <span class="badge badge-neutral num">Paid: ' + global.MLCStore.formatINRCompact(inv.paidAmount) + ' | Balance: ' + global.MLCStore.formatINRCompact(inv.balance) + '</span>' +
+      '  </div>' +
+      '  <div class="page-header-actions" style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '    <button type="button" onclick="window.print()" class="btn btn-outline btn-sm">Download PDF</button>' +
+      '    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Print Invoice</button>' +
       '    <a href="' + waUrl + '" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">Share on WhatsApp</a>' +
+      (inv.status !== 'Cancelled' && inv.balance > 0 ? '<a href="#/admin/payments" class="btn btn-navy btn-sm">Record Payment</a>' : '') +
       '  </div>' +
       '</div>' +
       '<div class="invoice-sheet">' +
-      '  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;border-bottom:2px solid #0F1E36;padding-bottom:14px;margin-bottom:14px;">' +
-      '    <div style="display:flex;gap:12px;align-items:center;">' +
-      '      <div style="width:54px;height:38px;">' + global.MLCArt.brandLogoSvg(false) + '</div>' +
+      '  <div class="invoice-header-row">' +
+      '    <div style="display:flex;gap:14px;align-items:flex-start;">' +
+      '      <div style="width:52px;height:38px;flex-shrink:0;margin-top:2px;">' + global.MLCArt.brandLogoSvg(false) + '</div>' +
       '      <div>' +
-      '        <h2 style="margin:0;font-size:22px;color:#0F1E36;">' + esc(s.shopName) + '</h2>' +
-      '        <div style="font-size:12.5px;color:#4B5563;">' + esc(s.address) + '</div>' +
-      '        <div style="font-size:12.5px;color:#4B5563;">Call: ' + esc(s.phone) + ' | WhatsApp: ' + esc(s.whatsapp) + ' | ' + esc(s.email) + '</div>' +
+      '        <h2 style="margin:0;font-size:21px;font-weight:800;color:#0F1E36;">' + esc(s.shopName) + '</h2>' +
+      '        <div style="font-size:12.5px;color:#4B5563;margin-top:2px;">Bicycles, Tricycles, Gas Stoves &amp; Repair Workshop</div>' +
+      '        <div style="font-size:12.5px;color:#4B5563;margin-top:6px;">' + esc(s.address) + '</div>' +
+      '        <div style="font-size:12.5px;color:#4B5563;margin-top:2px;">Phone: ' + esc(s.phone) + ' &bull; WhatsApp: ' + esc(s.whatsapp) + ' &bull; Email: ' + esc(s.email) + '</div>' +
       '      </div>' +
       '    </div>' +
-      '    <div style="text-align:right;">' +
-      '      <div style="font-size:18px;font-weight:800;color:#1D4ED8;">RETAIL INVOICE</div>' +
-      '      <div style="font-size:13px;"><strong>No:</strong> ' + esc(inv.id) + '</div>' +
-      '      <div style="font-size:13px;"><strong>Date:</strong> ' + esc(inv.date) + '</div>' +
-      '      <div style="font-size:12px;margin-top:4px;"><span class="badge badge-info">' + esc(inv.paymentStatus) + ' (' + esc(inv.paymentMethod) + ')</span></div>' +
+      '    <div style="text-align:right;min-width:170px;">' +
+      '      <div style="font-size:22px;font-weight:800;letter-spacing:0.02em;color:#0F1E36;">RETAIL INVOICE</div>' +
+      '      <div style="font-size:13.5px;font-weight:700;margin-top:4px;"># ' + esc(inv.id) + '</div>' +
+      '      <div style="font-size:12.5px;color:#4B5563;margin-top:2px;">Date: ' + esc(inv.date) + '</div>' +
+      '      <div style="margin-top:8px;"><span class="badge ' + statusBadgeCls + '">' + esc(statusLabel) + '</span></div>' +
       '    </div>' +
       '  </div>' +
-      '  <div style="margin-bottom:14px;padding:10px 12px;background:#F8FAFC;border:1px solid #E5E7EB;border-radius:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px;">' +
-      '    <div><strong>Bill To:</strong> ' + esc(inv.customerName) + (inv.customerId ? ' (' + esc(inv.customerId) + ')' : '') + '</div>' +
-      '    <div><strong>Mobile:</strong> ' + esc(inv.customerMobile || '-') + '</div>' +
-      '    <div><strong>Address:</strong> ' + esc(inv.customerAddress || '-') + '</div>' +
+      '  <div class="invoice-meta-box">' +
+      '    <div>' +
+      '      <div class="invoice-meta-label">Bill To / Customer Details</div>' +
+      '      <div style="font-size:15px;font-weight:700;color:#0F1E36;">' + esc(inv.customerName) + '</div>' +
+      (inv.customerId ? '<div style="color:#4B5563;">Customer ID: ' + esc(inv.customerId) + '</div>' : '') +
+      '      <div style="color:#374151;margin-top:4px;">Mobile: <strong>' + esc(inv.customerMobile || '-') + '</strong></div>' +
+      '      <div style="color:#4B5563;">' + esc(inv.customerAddress || 'Counter Sale') + '</div>' +
+      '    </div>' +
+      '    <div>' +
+      '      <div class="invoice-meta-label">Payment &amp; Billing Details</div>' +
+      '      <div style="color:#111827;"><strong>UPI ID:</strong> ' + esc(s.upiId) + '</div>' +
+      '      <div style="color:#374151;margin-top:4px;">Method: <strong>' + esc(inv.paymentMethod) + '</strong> &bull; Status: <strong>' + esc(statusLabel) + '</strong></div>' +
+      '      <div style="margin-top:8px;"><span class="badge badge-warning">Retail Counter Bill &bull; Shop Copy / Customer Copy</span></div>' +
+      '    </div>' +
       '  </div>' +
-      '  <div class="table-wrap">' +
+      '  <div class="invoice-items-box table-wrap">' +
       '    <table class="table">' +
-      '      <thead><tr><th>#</th><th>Product</th><th>Code</th><th>Qty</th><th class="text-right">Rate (₹)</th><th class="text-right">Disc</th><th class="text-right">Amount (₹)</th></tr></thead>' +
+      '      <thead><tr><th>S.NO</th><th>PRODUCT DESCRIPTION</th><th>CODE</th><th>QTY</th><th class="text-right">UNIT PRICE</th><th class="text-right">DISC</th><th class="text-right">TOTAL AMOUNT</th>' + (inv.status === 'Active' ? '<th class="no-print text-right">ITEM ACTION</th>' : '') + '</tr></thead>' +
       '      <tbody>' +
       inv.items.map(function (it, i) {
-        return '<tr><td>' + (i + 1) + '</td><td><strong>' + esc(it.name) + '</strong></td><td>' + esc(it.code) + '</td><td class="num">' + it.qty + '</td><td class="text-right num">' + global.MLCStore.formatINR(it.unitPrice) + '</td><td class="text-right num">' + global.MLCStore.formatINR(it.discount || 0) + '</td><td class="text-right num"><strong>' + global.MLCStore.formatINR(it.total) + '</strong></td></tr>';
+        return (
+          '<tr>' +
+          '  <td class="num">' + (i + 1) + '</td>' +
+          '  <td><strong>' + esc(it.name) + '</strong></td>' +
+          '  <td>' + esc(it.code) + '</td>' +
+          '  <td class="num">' + it.qty + '</td>' +
+          '  <td class="text-right num">' + global.MLCStore.formatINR(it.unitPrice) + '</td>' +
+          '  <td class="text-right num">' + global.MLCStore.formatINR(it.discount || 0) + '</td>' +
+          '  <td class="text-right num"><strong>' + global.MLCStore.formatINR(it.total) + '</strong></td>' +
+          (inv.status === 'Active'
+            ? '<td class="no-print text-right"><button type="button" class="btn btn-ghost btn-sm" data-inv-rm-item="' + esc(inv.id + '|' + i) + '" title="Remove/Return item and add quantity back to stock">Return to Stock</button></td>'
+            : '') +
+          '</tr>'
+        );
       }).join('') +
       '      </tbody>' +
       '    </table>' +
       '  </div>' +
-      '  <div style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:16px;">' +
-      '    <div style="flex:1;min-width:220px;font-size:12px;color:#4B5563;">' +
-      '      <div><strong>UPI Payment ID:</strong> ' + esc(s.upiId) + '</div>' +
-      '      <div style="margin-top:6px;"><strong>Terms &amp; Conditions:</strong><br/>' + esc(s.invoiceTerms) + '</div>' +
+      '  <div class="invoice-summary-grid">' +
+      '    <div>' +
+      '      <div class="invoice-meta-label">Amount in Words</div>' +
+      '      <div style="font-weight:700;font-size:13.5px;color:#0F1E36;margin-bottom:14px;">' + esc(global.MLCStore.amountInWords(inv.grandTotal)) + '</div>' +
+      '      <div class="invoice-meta-label">Terms &amp; Conditions</div>' +
+      '      <div style="font-size:12px;color:#4B5563;line-height:1.55;">' + esc(s.invoiceTerms) + '</div>' +
       '    </div>' +
-      '    <div style="min-width:240px;font-size:13.5px;">' +
-      '      <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Subtotal</span><span class="num">' + global.MLCStore.formatINR(inv.subtotal) + '</span></div>' +
-      (inv.billDiscount ? '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Bill Discount</span><span class="num">-' + global.MLCStore.formatINR(inv.billDiscount) + '</span></div>' : '') +
-      (inv.extraCharges ? '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Additional Charges</span><span class="num">' + global.MLCStore.formatINR(inv.extraCharges) + '</span></div>' : '') +
-      (inv.labourCharges ? '<div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Labour / Fitting</span><span class="num">' + global.MLCStore.formatINR(inv.labourCharges) + '</span></div>' : '') +
-      '      <div style="display:flex;justify-content:space-between;padding:8px 0;border-top:2px solid #0F1E36;border-bottom:1px solid #E5E7EB;font-size:16px;font-weight:800;"><span>Grand Total (Non-GST)</span><span class="num">' + global.MLCStore.formatINR(inv.grandTotal) + '</span></div>' +
+      '    <div class="invoice-totals-box">' +
+      '      <div style="display:flex;justify-content:space-between;padding:5px 0;"><span>Product Subtotal</span><span class="num">' + global.MLCStore.formatINR(inv.subtotal) + '</span></div>' +
+      (inv.billDiscount ? '<div style="display:flex;justify-content:space-between;padding:5px 0;"><span>Bill Discount</span><span class="num">-' + global.MLCStore.formatINR(inv.billDiscount) + '</span></div>' : '') +
+      (inv.extraCharges ? '<div style="display:flex;justify-content:space-between;padding:5px 0;"><span>Additional Charges</span><span class="num">' + global.MLCStore.formatINR(inv.extraCharges) + '</span></div>' : '') +
+      (inv.labourCharges ? '<div style="display:flex;justify-content:space-between;padding:5px 0;"><span>Labour / Fitting Charges</span><span class="num">' + global.MLCStore.formatINR(inv.labourCharges) + '</span></div>' : '') +
+      '      <div style="display:flex;justify-content:space-between;padding:10px 0 6px;margin-top:6px;border-top:2px solid #0F1E36;font-size:17px;font-weight:800;color:#0F1E36;"><span>Grand Total</span><span class="num">' + global.MLCStore.formatINR(inv.grandTotal) + '</span></div>' +
       '      <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Paid Amount</span><span class="num">' + global.MLCStore.formatINR(inv.paidAmount) + '</span></div>' +
+      (inv.paidAmount > inv.grandTotal
+        ? '<div style="display:flex;justify-content:space-between;padding:4px 0;font-weight:700;color:#B45309;"><span>Refund / Credit Adjustment</span><span class="num">' + global.MLCStore.formatINR(inv.paidAmount - inv.grandTotal) + '</span></div>'
+        : '') +
       '      <div style="display:flex;justify-content:space-between;padding:4px 0;font-weight:700;color:' + (inv.balance > 0 ? '#B91C1C' : '#15803D') + ';"><span>Remaining Balance</span><span class="num">' + global.MLCStore.formatINR(inv.balance) + '</span></div>' +
       '    </div>' +
       '  </div>' +
@@ -244,43 +283,69 @@
   function renderSalesHistory() {
     var st = global.MLCStore.getState();
     var esc = global.MLCStore.escapeHtml;
+    var pageSize = 8;
+
+    var contentHtml = '';
+    if (salesTab === 'sales') {
+      var totalS = st.invoices.length;
+      var maxSP = Math.max(1, Math.ceil(totalS / pageSize));
+      if (salesPage > maxSP) salesPage = maxSP;
+      var sSlice = st.invoices.slice((salesPage - 1) * pageSize, salesPage * pageSize);
+
+      contentHtml =
+        '<div class="card table-wrap">' +
+        '  <table class="table table-responsive-cards">' +
+        '    <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>' +
+        '    <tbody>' +
+        sSlice.map(function (inv) {
+          var bCls = inv.status === 'Cancelled' ? 'badge-danger' : (inv.paymentStatus === 'Paid' ? 'badge-success' : (inv.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-danger'));
+          return (
+            '<tr>' +
+            '  <td data-label="Invoice"><strong>' + esc(inv.id) + '</strong></td>' +
+            '  <td data-label="Date">' + esc(inv.date) + '</td>' +
+            '  <td data-label="Customer">' + esc(inv.customerName) + '</td>' +
+            '  <td data-label="Total" class="num">' + global.MLCStore.formatINRCompact(inv.grandTotal) + '</td>' +
+            '  <td data-label="Paid" class="num">' + global.MLCStore.formatINRCompact(inv.paidAmount) + '</td>' +
+            '  <td data-label="Balance" class="num">' + global.MLCStore.formatINRCompact(inv.balance) + '</td>' +
+            '  <td data-label="Status"><span class="badge ' + bCls + '">' + esc(inv.status === 'Cancelled' ? 'Cancelled' : inv.paymentStatus) + '</span></td>' +
+            '  <td><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
+            '    <a href="#/admin/invoice/' + encodeURIComponent(inv.id) + '" class="btn btn-outline btn-sm">Invoice</a>' +
+            (inv.status !== 'Cancelled' ? '<a href="#/admin/return/' + encodeURIComponent(inv.id) + '" class="btn btn-ghost btn-sm">Return</a><button type="button" class="btn btn-ghost btn-sm" data-cancel-inv="' + esc(inv.id) + '">Cancel</button>' : '') +
+            '  </div></td>' +
+            '</tr>'
+          );
+        }).join('') +
+        '    </tbody>' +
+        '  </table>' +
+        '</div>' +
+        global.MLCStore.renderPagination(totalS, pageSize, salesPage, 'data-sales-page');
+    } else {
+      var totalR = st.salesReturns.length;
+      var maxRP = Math.max(1, Math.ceil(totalR / pageSize));
+      if (returnsPage > maxRP) returnsPage = maxRP;
+      var rSlice = st.salesReturns.slice((returnsPage - 1) * pageSize, returnsPage * pageSize);
+
+      contentHtml =
+        '<div class="card card-body table-wrap">' +
+        (rSlice.length
+          ? '<table class="table table-responsive-cards"><thead><tr><th>Return ID</th><th>Invoice</th><th>Date</th><th>Item &amp; Qty</th><th>Condition</th><th>Refund</th><th>Reason</th></tr></thead><tbody>' +
+            rSlice.map(function (sr) {
+              return '<tr><td data-label="Return ID"><strong>' + esc(sr.id) + '</strong></td><td data-label="Invoice">' + esc(sr.invoiceId) + '</td><td data-label="Date">' + esc(sr.date) + '</td><td data-label="Item">' + esc(sr.productName + ' × ' + sr.qty) + '</td><td data-label="Condition"><span class="badge ' + (sr.condition === 'Resalable' ? 'badge-success' : 'badge-warning') + '">' + esc(sr.condition) + '</span></td><td data-label="Refund" class="num">' + global.MLCStore.formatINRCompact(sr.refundAmount) + '</td><td data-label="Reason">' + esc(sr.reason) + '</td></tr>';
+            }).join('') +
+            '</tbody></table>'
+          : '<div class="muted">No sales returns recorded yet.</div>') +
+        '</div>' +
+        global.MLCStore.renderPagination(totalR, pageSize, returnsPage, 'data-returns-page');
+    }
+
     return (
       '<div class="page-header"><div><h1 class="page-title">Sales &amp; Returns History</h1><p class="page-sub">All generated invoices &amp; sales return records (completed records preserved)</p></div>' +
-      '<a href="#/admin/pos" class="btn btn-primary">+ New POS Bill</a></div>' +
-      '<div class="card table-wrap" style="margin-bottom:16px;">' +
-      '  <table class="table table-responsive-cards">' +
-      '    <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>' +
-      '    <tbody>' +
-      st.invoices.map(function (inv) {
-        var bCls = inv.status === 'Cancelled' ? 'badge-danger' : (inv.paymentStatus === 'Paid' ? 'badge-success' : (inv.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-danger'));
-        return (
-          '<tr>' +
-          '  <td data-label="Invoice"><strong>' + esc(inv.id) + '</strong></td>' +
-          '  <td data-label="Date">' + esc(inv.date) + '</td>' +
-          '  <td data-label="Customer">' + esc(inv.customerName) + '</td>' +
-          '  <td data-label="Total" class="num">' + global.MLCStore.formatINRCompact(inv.grandTotal) + '</td>' +
-          '  <td data-label="Paid" class="num">' + global.MLCStore.formatINRCompact(inv.paidAmount) + '</td>' +
-          '  <td data-label="Balance" class="num">' + global.MLCStore.formatINRCompact(inv.balance) + '</td>' +
-          '  <td data-label="Status"><span class="badge ' + bCls + '">' + esc(inv.status === 'Cancelled' ? 'Cancelled' : inv.paymentStatus) + '</span></td>' +
-          '  <td><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
-          '    <a href="#/admin/invoice/' + encodeURIComponent(inv.id) + '" class="btn btn-outline btn-sm">Invoice</a>' +
-          (inv.status !== 'Cancelled' ? '<a href="#/admin/return/' + encodeURIComponent(inv.id) + '" class="btn btn-ghost btn-sm">Return</a><button type="button" class="btn btn-ghost btn-sm" data-cancel-inv="' + esc(inv.id) + '">Cancel</button>' : '') +
-          '  </div></td>' +
-          '</tr>'
-        );
-      }).join('') +
-      '    </tbody>' +
-      '  </table>' +
+      '<div class="page-header-actions"><a href="#/admin/pos" class="btn btn-primary">+ New POS Bill</a></div></div>' +
+      '<div class="tabs">' +
+      '  <button type="button" class="tab-btn ' + (salesTab === 'sales' ? 'active' : '') + '" data-sales-tab="sales">Sales History (' + st.invoices.length + ')</button>' +
+      '  <button type="button" class="tab-btn ' + (salesTab === 'returns' ? 'active' : '') + '" data-sales-tab="returns">Returns History (' + st.salesReturns.length + ')</button>' +
       '</div>' +
-      '<div class="card"><div class="card-header"><strong>Sales Return History</strong></div><div class="card-body table-wrap">' +
-      (st.salesReturns.length
-        ? '<table class="table"><thead><tr><th>Return ID</th><th>Invoice</th><th>Date</th><th>Item &amp; Qty</th><th>Condition</th><th>Refund</th><th>Reason</th></tr></thead><tbody>' +
-          st.salesReturns.map(function (sr) {
-            return '<tr><td><strong>' + esc(sr.id) + '</strong></td><td>' + esc(sr.invoiceId) + '</td><td>' + esc(sr.date) + '</td><td>' + esc(sr.productName + ' × ' + sr.qty) + '</td><td><span class="badge ' + (sr.condition === 'Resalable' ? 'badge-success' : 'badge-warning') + '">' + esc(sr.condition) + '</span></td><td class="num">' + global.MLCStore.formatINRCompact(sr.refundAmount) + '</td><td>' + esc(sr.reason) + '</td></tr>';
-          }).join('') +
-          '</tbody></table>'
-        : '<div class="muted">No sales returns recorded yet.</div>') +
-      '</div></div>'
+      contentHtml
     );
   }
 
@@ -507,6 +572,15 @@
     }
 
     if (section === 'sales') {
+      document.querySelectorAll('[data-sales-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () { salesTab = btn.getAttribute('data-sales-tab'); rerender(); });
+      });
+      document.querySelectorAll('[data-sales-page]').forEach(function (btn) {
+        btn.addEventListener('click', function () { salesPage = Number(btn.getAttribute('data-sales-page')) || 1; rerender(); });
+      });
+      document.querySelectorAll('[data-returns-page]').forEach(function (btn) {
+        btn.addEventListener('click', function () { returnsPage = Number(btn.getAttribute('data-returns-page')) || 1; rerender(); });
+      });
       document.querySelectorAll('[data-cancel-inv]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var invId = btn.getAttribute('data-cancel-inv');
@@ -514,11 +588,39 @@
           var inv = st.invoices.find(function (i) { return i.id === invId; });
           if (!inv || inv.status === 'Cancelled') return;
           inv.status = 'Cancelled';
+          inv.balance = 0;
           inv.items.forEach(function (it) {
             global.MLCStore.adjustStock(it.productId, it.qty, 'Sale Cancelled', inv.id, 'Cancelled invoice restock');
           });
           global.MLCStore.saveState();
           global.MLCApp.toast(inv.id + ' cancelled & stock restored.', 'info');
+          rerender();
+        });
+      });
+      document.querySelectorAll('[data-inv-rm-item]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var parts = btn.getAttribute('data-inv-rm-item').split('|');
+          var invId = parts[0];
+          var idx = Number(parts[1]);
+          var st = global.MLCStore.getState();
+          var inv = st.invoices.find(function (i) { return i.id === invId; });
+          if (!inv || inv.status !== 'Active' || !inv.items[idx]) return;
+          var removed = inv.items.splice(idx, 1)[0];
+          global.MLCStore.adjustStock(removed.productId, removed.qty, 'Invoice Item Returned/Removed', inv.id, 'Removed from invoice & restored to stock');
+
+          if (!inv.items.length) {
+            inv.status = 'Cancelled';
+            inv.subtotal = 0;
+            inv.grandTotal = 0;
+            inv.balance = 0;
+          } else {
+            inv.subtotal = global.MLCStore.roundMoney(inv.items.reduce(function (s, it) { return s + Number(it.total); }, 0));
+            inv.grandTotal = global.MLCStore.roundMoney(Math.max(0, inv.subtotal - Number(inv.billDiscount || 0) + Number(inv.extraCharges || 0) + Number(inv.labourCharges || 0)));
+            inv.balance = global.MLCStore.roundMoney(Math.max(0, inv.grandTotal - Number(inv.paidAmount || 0)));
+            inv.paymentStatus = inv.balance <= 0 ? 'Paid' : (inv.paidAmount > 0 ? 'Partially Paid' : 'Unpaid');
+          }
+          global.MLCStore.saveState();
+          global.MLCApp.toast(removed.name + ' (×' + removed.qty + ') returned to stock!', 'success');
           rerender();
         });
       });

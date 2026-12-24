@@ -23,6 +23,26 @@
     };
   }
 
+  function renderCustomSelect(id, name, options, selectedVal, onChangeAttr) {
+    var esc = global.MLCStore.escapeHtml;
+    var selectedOpt = options.find(function (o) { return String(o.value) === String(selectedVal); }) || options[0] || { value: '', label: 'Select' };
+    return (
+      '<div class="mlc-select" id="' + esc(id) + '-wrap">' +
+      '  <input type="hidden" id="' + esc(id) + '" name="' + esc(name) + '" value="' + esc(selectedOpt.value) + '" ' + (onChangeAttr || '') + '/>' +
+      '  <button type="button" class="mlc-select-trigger" aria-haspopup="listbox" aria-expanded="false">' +
+      '    <span class="mlc-select-label">' + esc(selectedOpt.label) + '</span>' +
+      '    <svg class="mlc-select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5L10 12.5L15 7.5"/></svg>' +
+      '  </button>' +
+      '  <div class="mlc-select-menu" role="listbox">' +
+      options.map(function (o) {
+        var sel = String(o.value) === String(selectedOpt.value);
+        return '<button type="button" class="mlc-select-option ' + (sel ? 'is-selected' : '') + '" data-select-val="' + esc(o.value) + '"><span>' + esc(o.label) + '</span>' + (sel ? '<span>✓</span>' : '') + '</button>';
+      }).join('') +
+      '  </div>' +
+      '</div>'
+    );
+  }
+
   function renderPublicHeader(activeRoute) {
     var st = global.MLCStore.getState();
     var s = st.settings;
@@ -54,7 +74,13 @@
       '      </button>' +
       '      <a href="' + waUrl + '" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm header-desktop-only">WhatsApp</a>' +
       '      <a href="#/admin" class="btn btn-outline btn-sm header-desktop-only">Admin</a>' +
-      '      <button type="button" class="icon-btn mobile-menu-btn" id="pub-mobile-menu-btn" aria-label="Menu">☰</button>' +
+      '      <button type="button" class="mobile-menu-btn" id="pub-mobile-menu-btn" aria-label="Menu" aria-expanded="false">' +
+      '        <svg class="menu-morph-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '          <line class="menu-bar menu-bar-1" x1="4" y1="6" x2="20" y2="6"/>' +
+      '          <line class="menu-bar menu-bar-2" x1="4" y1="12" x2="20" y2="12"/>' +
+      '          <line class="menu-bar menu-bar-3" x1="4" y1="18" x2="20" y2="18"/>' +
+      '        </svg>' +
+      '      </button>' +
       '    </div>' +
       '  </div>' +
       '  <div id="pub-mobile-drawer" class="mobile-nav-drawer hidden">' +
@@ -129,7 +155,7 @@
     );
   }
 
-  function renderProductCard(p) {
+  function renderProductCard(p, noReveal) {
     var esc = global.MLCStore.escapeHtml;
     var catName = global.MLCStore.getCategoryName(p.categoryId);
     var subName = global.MLCStore.getSubcategoryName(p.categoryId, p.subcategoryId);
@@ -137,7 +163,7 @@
       ? '<span class="badge badge-warning product-stock-pill">Few Left (' + p.stock + ')</span>'
       : '<span class="badge badge-success product-stock-pill">In Stock (' + p.stock + ')</span>';
     return (
-      '<article class="card card-hover product-card" data-reveal>' +
+      '<article class="card card-hover product-card" ' + (noReveal ? '' : 'data-reveal') + '>' +
       '  <div class="product-img-box">' +
       global.MLCArt.productArt(p.artType) +
       stockBadge +
@@ -233,7 +259,14 @@
       '      <div class="form-group"><label class="form-label">Your Name *</label><input class="input" name="name" required placeholder="Enter your name"/></div>' +
       '      <div class="form-group"><label class="form-label">Mobile Number *</label><input class="input" name="mobile" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" data-digits-only="10" required placeholder="10-digit mobile number"/></div>' +
       '      <div class="form-group"><label class="form-label">Your Email *</label><input class="input" name="email" type="email" required placeholder="you@example.com"/></div>' +
-      '      <div class="form-group"><label class="form-label">Enquiry About</label><select class="select" name="topic"><option>Bicycle / Tricycle Purchase</option><option>Gas Stove Purchase</option><option>Spare Parts &amp; Accessories</option><option>Repair / Servicing Booking</option></select></div>' +
+      '      <div class="form-group"><label class="form-label">Enquiry About</label>' +
+      renderCustomSelect('pub-enq-topic', 'topic', [
+        { value: 'Bicycle / Tricycle Purchase', label: 'Bicycle / Tricycle Purchase' },
+        { value: 'Gas Stove Purchase', label: 'Gas Stove Purchase' },
+        { value: 'Spare Parts & Accessories', label: 'Spare Parts & Accessories' },
+        { value: 'Repair / Servicing Booking', label: 'Repair / Servicing Booking' }
+      ], 'Bicycle / Tricycle Purchase') +
+      '      </div>' +
       '      <div class="form-group full"><label class="form-label">Message *</label><textarea class="textarea" name="message" required placeholder="Tell us what you are looking for..."></textarea></div>' +
       '    </div>' +
       '    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">' +
@@ -249,13 +282,25 @@
     var st = global.MLCStore.getState();
     var s = st.settings;
     var esc = global.MLCStore.escapeHtml;
-    var pubProducts = global.MLCStore.getPublicProducts().slice(0, 4);
-    var heroCats = [
-      { id: 'cat-bicycles', title: 'Bicycles', art: 'mtb', desc: 'Kids, boys, girls, adult city & geared mountain bicycles.' },
-      { id: 'cat-tricycles', title: 'Tricycles', art: 'tricycle', desc: 'Musical, baby push-handle & sturdy regular tricycles.' },
-      { id: 'cat-stoves', title: 'Gas Stoves', art: 'gas-glass', desc: '1, 2, 3 & 4 burner toughened glass and stainless steel stoves.' },
-      { id: 'cat-bike-acc', title: 'Accessories & Spare Parts', art: 'spare', desc: 'Bells, locks, tyres, tubes, gas pipes, regulators & brass burners.' }
-    ];
+    var pubProducts = global.MLCStore.getPublicProducts();
+    var activeCats = st.categories.filter(function (c) { return c.active; }).sort(function (a, b) { return a.order - b.order; });
+
+    function catCardHtml(c) {
+      return (
+        '<div class="card card-hover cat-card loop-item">' +
+        '  <div class="cat-thumb">' + global.MLCArt.productArt(c.artType || 'bicycle') + '</div>' +
+        '  <h3 style="margin:0;font-size:16px;">' + esc(c.name) + '</h3>' +
+        '  <p class="muted" style="margin:0;font-size:13px;flex:1;">' + esc(c.description || '') + '</p>' +
+        '  <a href="#/category/' + encodeURIComponent(c.id) + '" class="btn btn-primary btn-sm">Explore Products</a>' +
+        '</div>'
+      );
+    }
+
+    var catLoopHtml = activeCats.concat(activeCats).map(catCardHtml).join('');
+    var prodLoopItems = pubProducts.length ? pubProducts.concat(pubProducts) : [];
+    var prodLoopHtml = prodLoopItems.map(function (p) {
+      return '<div class="loop-item">' + renderProductCard(p, true) + '</div>';
+    }).join('');
 
     return (
       renderPublicHeader('home') +
@@ -284,20 +329,11 @@
       '  <section class="pub-section">' +
       '    <div class="container">' +
       '      <div class="section-head">' +
-      '        <div><h2 class="section-title">Product Categories</h2><p class="section-sub">Browse our complete retail range</p></div>' +
+      '        <div><h2 class="section-title">Product Categories</h2><p class="section-sub">Browse our complete retail range (auto-scrolling showcase)</p></div>' +
       '        <a href="#/products" class="btn btn-outline btn-sm">View All Products →</a>' +
       '      </div>' +
-      '      <div class="grid-4">' +
-      heroCats.map(function (c) {
-        return (
-          '<div class="card card-hover cat-card" data-reveal>' +
-          '  <div class="cat-thumb">' + global.MLCArt.productArt(c.art) + '</div>' +
-          '  <h3 style="margin:0;font-size:16px;">' + c.title + '</h3>' +
-          '  <p class="muted" style="margin:0;font-size:13px;flex:1;">' + c.desc + '</p>' +
-          '  <a href="#/category/' + c.id + '" class="btn btn-primary btn-sm">Explore Products</a>' +
-          '</div>'
-        );
-      }).join('') +
+      '      <div class="loop-viewport" aria-label="Product Categories Carousel">' +
+      '        <div class="loop-track" style="--loop-duration:26s;">' + catLoopHtml + '</div>' +
       '      </div>' +
       '    </div>' +
       '  </section>' +
@@ -307,7 +343,9 @@
       '        <div><h2 class="section-title">Arrived &amp; Available Now</h2><p class="section-sub">Live in-stock products ready at our store counter</p></div>' +
       '        <a href="#/products" class="btn btn-outline btn-sm">Browse Catalogue →</a>' +
       '      </div>' +
-      '      <div class="grid-4">' + pubProducts.map(renderProductCard).join('') + '</div>' +
+      '      <div class="loop-viewport" aria-label="Available Products Carousel">' +
+      '        <div class="loop-track" style="--loop-duration:42s;">' + prodLoopHtml + '</div>' +
+      '      </div>' +
       '    </div>' +
       '  </section>' +
       '  <section class="pub-section">' +
@@ -369,6 +407,16 @@
     if (catalogFilter.page > totalPages) catalogFilter.page = totalPages;
     var slice = filtered.slice((catalogFilter.page - 1) * pageSize, catalogFilter.page * pageSize);
 
+    var catOptions = [{ value: 'all', label: 'All Categories' }].concat(activeCats.map(function (c) { return { value: c.id, label: c.name }; }));
+    var subOptions = [{ value: 'all', label: 'All Subcategories' }].concat(subcats.map(function (sc) { return { value: sc.id, label: sc.name }; }));
+    var brandOptions = [{ value: 'all', label: 'All Brands' }].concat(brands.map(function (b) { return { value: b, label: b }; }));
+    var sortOptions = [
+      { value: 'featured', label: 'Sort: Featured' },
+      { value: 'price-asc', label: 'Price: Low to High' },
+      { value: 'price-desc', label: 'Price: High to Low' },
+      { value: 'name-asc', label: 'Name: A to Z' }
+    ];
+
     return (
       renderPublicHeader('products') +
       '<main class="pub-section">' +
@@ -382,30 +430,10 @@
       '    </div>' +
       '    <div class="card filter-bar">' +
       '      <input id="pub-search" class="input filter-search" placeholder="Search bicycle, stove, brand or SKU..." value="' + esc(catalogFilter.search) + '"/>' +
-      '      <select id="pub-cat-filter" class="select">' +
-      '        <option value="all">All Categories</option>' +
-      activeCats.map(function (c) {
-        return '<option value="' + c.id + '" ' + (catalogFilter.categoryId === c.id ? 'selected' : '') + '>' + esc(c.name) + '</option>';
-      }).join('') +
-      '      </select>' +
-      '      <select id="pub-sub-filter" class="select">' +
-      '        <option value="all">All Subcategories</option>' +
-      subcats.map(function (sc) {
-        return '<option value="' + sc.id + '" ' + (catalogFilter.subcategoryId === sc.id ? 'selected' : '') + '>' + esc(sc.name) + '</option>';
-      }).join('') +
-      '      </select>' +
-      '      <select id="pub-brand-filter" class="select">' +
-      '        <option value="all">All Brands</option>' +
-      brands.map(function (b) {
-        return '<option value="' + esc(b) + '" ' + (catalogFilter.brand === b ? 'selected' : '') + '>' + esc(b) + '</option>';
-      }).join('') +
-      '      </select>' +
-      '      <select id="pub-sort-filter" class="select">' +
-      '        <option value="featured" ' + (catalogFilter.sort === 'featured' ? 'selected' : '') + '>Sort: Featured</option>' +
-      '        <option value="price-asc" ' + (catalogFilter.sort === 'price-asc' ? 'selected' : '') + '>Price: Low to High</option>' +
-      '        <option value="price-desc" ' + (catalogFilter.sort === 'price-desc' ? 'selected' : '') + '>Price: High to Low</option>' +
-      '        <option value="name-asc" ' + (catalogFilter.sort === 'name-asc' ? 'selected' : '') + '>Name: A to Z</option>' +
-      '      </select>' +
+      renderCustomSelect('pub-cat-filter', 'categoryId', catOptions, catalogFilter.categoryId) +
+      renderCustomSelect('pub-sub-filter', 'subcategoryId', subOptions, catalogFilter.subcategoryId) +
+      renderCustomSelect('pub-brand-filter', 'brand', brandOptions, catalogFilter.brand) +
+      renderCustomSelect('pub-sort-filter', 'sort', sortOptions, catalogFilter.sort) +
       '    </div>' +
       '    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">' +
       '      <button type="button" class="tab-btn ' + (catalogFilter.maxPrice === 'all' ? 'active' : '') + '" data-price="all">All Prices</button>' +
@@ -414,16 +442,9 @@
       '      <button type="button" class="tab-btn ' + (catalogFilter.maxPrice === 'above3000' ? 'active' : '') + '" data-price="above3000">Above ₹3,000</button>' +
       '    </div>' +
       '    <div id="pub-catalog-grid" class="grid-4">' +
-      (slice.length ? slice.map(renderProductCard).join('') : '<div class="card" style="grid-column:1/-1;padding:28px;text-align:center;">No matching in-stock products found. Try clearing filters.</div>') +
+      (slice.length ? slice.map(function (item) { return renderProductCard(item, true); }).join('') : '<div class="card" style="grid-column:1/-1;padding:28px;text-align:center;">No matching in-stock products found. Try clearing filters.</div>') +
       '    </div>' +
-      (totalPages > 1
-        ? '<div style="display:flex;justify-content:center;gap:8px;margin-top:22px;">' +
-          Array.from({ length: totalPages }, function (_, idx) {
-            var p = idx + 1;
-            return '<button type="button" class="btn btn-sm ' + (p === catalogFilter.page ? 'btn-primary' : 'btn-outline') + '" data-pub-page="' + p + '">' + p + '</button>';
-          }).join('') +
-          '</div>'
-        : '') +
+      global.MLCStore.renderPagination(filtered.length, pageSize, catalogFilter.page, 'data-pub-page') +
       '  </div>' +
       '</main>' +
       renderPublicFooter()
@@ -449,9 +470,13 @@
 
     return (
       renderPublicHeader('products') +
-      '<main class="pub-section">' +
+      '<div class="sticky-back-bar">' +
       '  <div class="container">' +
-      '    <div style="margin-bottom:14px;"><a href="#/products" class="btn btn-ghost btn-sm">← Back to Catalogue</a></div>' +
+      '    <a href="#/products" class="btn btn-outline btn-sm" data-back-catalogue="1">← Back to Catalogue</a>' +
+      '  </div>' +
+      '</div>' +
+      '<main class="pub-section" style="padding-top:16px;">' +
+      '  <div class="container">' +
       '    <div class="card detail-reveal" style="padding:22px;">' +
       '      <div class="detail-layout">' +
       '        <div class="product-img-box" style="height:280px;border:1px solid var(--border-color);border-radius:var(--radius-md);">' +
@@ -559,14 +584,87 @@
     setTimeout(function () { if (existing.parentNode) existing.remove(); }, 280);
   }
 
+  function bindCustomSelects(onPick) {
+    var wraps = document.querySelectorAll('.mlc-select');
+    wraps.forEach(function (wrap) {
+      var trigger = wrap.querySelector('.mlc-select-trigger');
+      var hiddenInp = wrap.querySelector('input[type="hidden"]');
+      var labelEl = wrap.querySelector('.mlc-select-label');
+      if (!trigger || !hiddenInp) return;
+
+      trigger.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var wasOpen = wrap.classList.contains('is-open');
+        document.querySelectorAll('.mlc-select.is-open').forEach(function (other) {
+          other.classList.remove('is-open');
+          var t = other.querySelector('.mlc-select-trigger');
+          if (t) t.setAttribute('aria-expanded', 'false');
+        });
+        if (!wasOpen) {
+          wrap.classList.add('is-open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      wrap.querySelectorAll('.mlc-select-option').forEach(function (optBtn) {
+        optBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var val = optBtn.getAttribute('data-select-val');
+          hiddenInp.value = val;
+          if (labelEl) labelEl.textContent = optBtn.querySelector('span').textContent;
+          wrap.querySelectorAll('.mlc-select-option').forEach(function (o) { o.classList.remove('is-selected'); });
+          optBtn.classList.add('is-selected');
+          wrap.classList.remove('is-open');
+          trigger.setAttribute('aria-expanded', 'false');
+          if (onPick) onPick(hiddenInp.id, val);
+        });
+      });
+    });
+  }
+
   function bindEvents(routeType, param, rerender) {
     var mobileBtn = document.getElementById('pub-mobile-menu-btn');
     var drawer = document.getElementById('pub-mobile-drawer');
     if (mobileBtn && drawer) {
       mobileBtn.addEventListener('click', function () {
+        var opening = drawer.classList.contains('hidden');
         drawer.classList.toggle('hidden');
+        mobileBtn.classList.toggle('is-open', opening);
+        mobileBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
       });
     }
+
+    document.querySelectorAll('[data-back-catalogue]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (global.MLCApp && global.MLCApp.navigateBackToCatalogue) {
+          global.MLCApp.navigateBackToCatalogue();
+        } else {
+          global.location.hash = '#/products';
+        }
+      });
+    });
+
+    bindCustomSelects(function (inputId, val) {
+      if (inputId === 'pub-cat-filter') {
+        catalogFilter.categoryId = val;
+        catalogFilter.subcategoryId = 'all';
+        catalogFilter.page = 1;
+        if (routeType === 'category') global.location.hash = '#/products';
+        else rerender();
+      } else if (inputId === 'pub-sub-filter') {
+        catalogFilter.subcategoryId = val;
+        catalogFilter.page = 1;
+        rerender();
+      } else if (inputId === 'pub-brand-filter') {
+        catalogFilter.brand = val;
+        catalogFilter.page = 1;
+        rerender();
+      } else if (inputId === 'pub-sort-filter') {
+        catalogFilter.sort = val;
+        rerender();
+      }
+    });
 
     var contactForm = document.getElementById('pub-contact-form');
     if (contactForm) {
@@ -648,45 +746,12 @@
 
     if (routeType === 'products' || routeType === 'category') {
       var searchEl = document.getElementById('pub-search');
-      var catEl = document.getElementById('pub-cat-filter');
-      var subEl = document.getElementById('pub-sub-filter');
-      var brandEl = document.getElementById('pub-brand-filter');
-      var sortEl = document.getElementById('pub-sort-filter');
       var clearEl = document.getElementById('pub-clear-filters');
 
       if (searchEl) {
         searchEl.addEventListener('input', function () {
           catalogFilter.search = searchEl.value;
           catalogFilter.page = 1;
-          rerender();
-        });
-      }
-      if (catEl) {
-        catEl.addEventListener('change', function () {
-          catalogFilter.categoryId = catEl.value;
-          catalogFilter.subcategoryId = 'all';
-          catalogFilter.page = 1;
-          if (routeType === 'category') global.location.hash = '#/products';
-          else rerender();
-        });
-      }
-      if (subEl) {
-        subEl.addEventListener('change', function () {
-          catalogFilter.subcategoryId = subEl.value;
-          catalogFilter.page = 1;
-          rerender();
-        });
-      }
-      if (brandEl) {
-        brandEl.addEventListener('change', function () {
-          catalogFilter.brand = brandEl.value;
-          catalogFilter.page = 1;
-          rerender();
-        });
-      }
-      if (sortEl) {
-        sortEl.addEventListener('change', function () {
-          catalogFilter.sort = sortEl.value;
           rerender();
         });
       }

@@ -19,6 +19,56 @@
     return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
   }
 
+  function amountInWords(amount) {
+    var num = Math.floor(Math.max(0, Number(amount) || 0));
+    if (num === 0) return 'Rupees Zero Only';
+    var ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+      'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    var tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    function twoDigits(n) {
+      if (n < 20) return ones[n];
+      return tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+    }
+    function threeDigits(n) {
+      var h = Math.floor(n / 100);
+      var rem = n % 100;
+      return (h ? ones[h] + ' Hundred' + (rem ? ' ' : '') : '') + (rem ? twoDigits(rem) : '');
+    }
+    var parts = [];
+    var crore = Math.floor(num / 10000000); num %= 10000000;
+    var lakh = Math.floor(num / 100000); num %= 100000;
+    var thousand = Math.floor(num / 1000); num %= 1000;
+    if (crore) parts.push(twoDigits(crore) + ' Crore');
+    if (lakh) parts.push(twoDigits(lakh) + ' Lakh');
+    if (thousand) parts.push(twoDigits(thousand) + ' Thousand');
+    if (num) parts.push(threeDigits(num));
+    return 'Rupees ' + parts.join(' ') + ' Only';
+  }
+
+  function renderPagination(totalItems, pageSize, currentPage, dataAttr) {
+    var totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+    var page = Math.min(Math.max(1, currentPage || 1), totalPages);
+    var start = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
+    var end = Math.min(totalItems, page * pageSize);
+    if (totalItems === 0) return '';
+    var btns = '';
+    btns += '<button type="button" class="btn btn-outline btn-sm" ' + dataAttr + '="' + Math.max(1, page - 1) + '" ' + (page <= 1 ? 'disabled' : '') + '>‹ Prev</button>';
+    for (var p = 1; p <= totalPages; p++) {
+      if (totalPages > 7 && p > 2 && p < totalPages - 1 && Math.abs(p - page) > 1) {
+        if (p === 3 || p === totalPages - 2) btns += '<span class="muted" style="padding:0 4px;">…</span>';
+        continue;
+      }
+      btns += '<button type="button" class="btn btn-sm ' + (p === page ? 'btn-primary' : 'btn-outline') + '" ' + dataAttr + '="' + p + '">' + p + '</button>';
+    }
+    btns += '<button type="button" class="btn btn-outline btn-sm" ' + dataAttr + '="' + Math.min(totalPages, page + 1) + '" ' + (page >= totalPages ? 'disabled' : '') + '>Next ›</button>';
+    return (
+      '<div class="pagination-bar no-print">' +
+      '  <span class="muted" style="font-size:12.5px;">Showing ' + start + '–' + end + ' of ' + totalItems + '</span>' +
+      '  <div class="pagination-pages">' + btns + '</div>' +
+      '</div>'
+    );
+  }
+
   function todayISO() {
     var d = new Date();
     var m = String(d.getMonth() + 1).padStart(2, '0');
@@ -712,6 +762,8 @@
     roundMoney: roundMoney,
     formatINR: formatINR,
     formatINRCompact: formatINRCompact,
+    amountInWords: amountInWords,
+    renderPagination: renderPagination,
     todayISO: todayISO,
     escapeHtml: escapeHtml,
     getActiveAdmin: getActiveAdmin,
