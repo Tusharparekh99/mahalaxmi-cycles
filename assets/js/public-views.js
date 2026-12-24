@@ -788,6 +788,9 @@
     pag.innerHTML = global.MLCStore.renderPagination(filtered.length, pageSize, catalogFilter.page, 'data-pub-page');
     bindProductCardClicks();
     bindCataloguePaginationButtons();
+    if (global.MLCApp && global.MLCApp.observeFallElements) {
+      global.MLCApp.observeFallElements(grid);
+    }
 
     if (scrollTopOfGrid) {
       var anchor = document.getElementById('pub-catalog-grid') || document.getElementById('pub-catalog-top');

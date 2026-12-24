@@ -225,6 +225,7 @@
         var pct = Math.min(1, Math.max(0, scrollTop / docH));
         ring.style.strokeDashoffset = String(circumference * (1 - pct));
       }
+      revealVisibleFallElements();
     }
     window.addEventListener('scroll', updateScroll, { passive: true });
     if (btn) btn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -241,6 +242,7 @@
     function hideIntro() {
       if (overlay) overlay.classList.add('fade-out');
       sessionStorage.setItem('mlc_intro_seen', '1');
+      requestAnimationFrame(revealVisibleFallElements);
     }
     if (sessionStorage.getItem('mlc_intro_seen')) {
       if (overlay) overlay.classList.add('hidden');
@@ -250,15 +252,87 @@
     }
   }
 
-  function initScrollReveal(skipFall) {
-    var mainEl = document.querySelector('main');
-    if (!mainEl || skipFall) return;
-    var items = mainEl.querySelectorAll('.page-header, .hero-grid > div, .pub-section .section-head, .kpi-grid > *, .kpi-strip > *, .card:not(.loop-item .card), .loop-viewport');
-    items.forEach(function (el, idx) {
-      el.setAttribute('data-fall', '');
-      el.style.setProperty('--fall-delay', Math.min(idx, 7) * 38 + 'ms');
+  var scrollRevealObserver = null;
+
+  function revealFallElement(el, delayMs) {
+    if (!el || el.classList.contains('is-revealed') || el.classList.contains('fall-done')) return;
+    el.style.setProperty('--fall-delay', (delayMs || 0) + 'ms');
+    el.classList.add('is-revealed');
+    if (scrollRevealObserver) {
+      try { scrollRevealObserver.unobserve(el); } catch (e) {}
+    }
+    var markDone = function () { el.classList.add('fall-done'); };
+    el.addEventListener('animationend', markDone, { once: true });
+    setTimeout(markDone, 640 + (delayMs || 0));
+  }
+
+  function revealVisibleFallElements() {
+    var root = document.getElementById('app-root');
+    if (!root || !root.classList.contains('fall-ready')) return;
+    var overlay = document.getElementById('intro-overlay');
+    if (overlay && !overlay.classList.contains('hidden') && !overlay.classList.contains('fade-out')) return;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    var batch = 0;
+    root.querySelectorAll('[data-fall]:not(.is-revealed):not(.fall-done)').forEach(function (el) {
+      var rect = el.getBoundingClientRect();
+      if (rect.top < vh - 16 && rect.bottom > 12) {
+        revealFallElement(el, Math.min(batch, 6) * 50);
+        batch += 1;
+      }
     });
-    mainEl.classList.add('fall-ready');
+  }
+
+  function observeFallElements(scopeEl) {
+    var root = document.getElementById('app-root');
+    var container = scopeEl || root;
+    if (!root || !container) return;
+    var selector = '.page-header, .hero-grid > div, .pub-section .section-head, .kpi-grid > *, .kpi-strip > *, .card:not(.loop-item .card):not(.detail-reveal), .loop-viewport, .public-footer .footer-grid > div';
+    var items = container.querySelectorAll(selector);
+    if (!items.length) return;
+    root.classList.add('fall-ready');
+
+    if ('IntersectionObserver' in window) {
+      if (!scrollRevealObserver) {
+        scrollRevealObserver = new IntersectionObserver(function (entries) {
+          var overlay = document.getElementById('intro-overlay');
+          if (overlay && !overlay.classList.contains('hidden') && !overlay.classList.contains('fade-out')) return;
+          var batch = 0;
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              revealFallElement(entry.target, Math.min(batch, 6) * 50);
+              batch += 1;
+            }
+          });
+        }, { threshold: 0.02, rootMargin: '0px 0px -24px 0px' });
+      }
+      items.forEach(function (el) {
+        if (!el.hasAttribute('data-fall')) el.setAttribute('data-fall', '');
+        if (!el.classList.contains('is-revealed') && !el.classList.contains('fall-done')) {
+          scrollRevealObserver.observe(el);
+        }
+      });
+    } else {
+      items.forEach(function (el, idx) {
+        el.setAttribute('data-fall', '');
+        revealFallElement(el, Math.min(idx, 6) * 45);
+      });
+    }
+
+    requestAnimationFrame(revealVisibleFallElements);
+  }
+
+  function initScrollReveal(skipFall) {
+    if (scrollRevealObserver) {
+      scrollRevealObserver.disconnect();
+      scrollRevealObserver = null;
+    }
+    var root = document.getElementById('app-root');
+    if (!root) return;
+    if (skipFall) {
+      root.classList.remove('fall-ready');
+      return;
+    }
+    observeFallElements(root);
   }
 
   function parseHash() {
@@ -582,6 +656,7 @@
   }, { capture: true, passive: true });
   window.addEventListener('resize', function () {
     document.querySelectorAll('.mlc-select.is-open').forEach(positionSelectMenu);
+    revealVisibleFallElements();
   }, { passive: true });
 
   global.MLCApp = {
@@ -593,6 +668,7 @@
     positionSelectMenu: positionSelectMenu,
     openSelectMenu: openSelectMenu,
     closeAllSelects: closeAllSelects,
+    observeFallElements: observeFallElements,
     navigateBackToCatalogue: navigateBackToCatalogue,
     rerender: renderApp
   };

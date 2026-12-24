@@ -19,6 +19,7 @@ body {
   background: var(--bg-canvas);
   transition: background-color var(--transition-med), color var(--transition-med);
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 img,
@@ -430,16 +431,20 @@ textarea {
 }
 
 @media (max-width: 767px) {
+
   .input,
   .select,
   .textarea,
   .mlc-select-trigger {
-    font-size: 16px; /* Prevents iOS Safari auto-zoom */
+    font-size: 16px;
+    /* Prevents iOS Safari auto-zoom */
     min-height: 44px;
   }
+
   .btn {
     min-height: 42px;
   }
+
   .btn-sm {
     min-height: 36px;
   }
@@ -458,11 +463,31 @@ textarea {
   white-space: nowrap;
 }
 
-.badge-success { background: var(--success-bg); color: var(--success-text); }
-.badge-warning { background: var(--warning-bg); color: var(--warning-text); }
-.badge-danger  { background: var(--danger-bg); color: var(--danger-text); }
-.badge-info    { background: var(--info-bg); color: var(--info-text); }
-.badge-neutral { background: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border-color); }
+.badge-success {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.badge-warning {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.badge-danger {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.badge-info {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.badge-neutral {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
 
 /* Tooltip hint */
 .tip {
@@ -543,6 +568,7 @@ textarea {
   .table-responsive-cards thead {
     display: none;
   }
+
   .table-responsive-cards,
   .table-responsive-cards tbody,
   .table-responsive-cards tr,
@@ -550,6 +576,7 @@ textarea {
     display: block;
     width: 100%;
   }
+
   .table-responsive-cards tr {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
@@ -557,6 +584,7 @@ textarea {
     margin-bottom: 10px;
     padding: 8px 12px;
   }
+
   .table-responsive-cards td {
     display: grid;
     grid-template-columns: minmax(86px, 34%) 1fr;
@@ -566,29 +594,35 @@ textarea {
     border-bottom: 1px dashed var(--border-color);
     text-align: right;
   }
-  .table-responsive-cards td > * {
+
+  .table-responsive-cards td>* {
     grid-column: 2;
     justify-self: end;
     text-align: right;
   }
+
   .table-responsive-cards td:last-child {
     border-bottom: none;
   }
+
   .table-responsive-cards td:last-child:not([data-label]) {
     display: flex;
     justify-content: stretch;
     padding-top: 10px;
   }
-  .table-responsive-cards td:last-child:not([data-label]) > div,
-  .table-responsive-cards td:last-child:not([data-label]) > a,
-  .table-responsive-cards td:last-child:not([data-label]) > button {
+
+  .table-responsive-cards td:last-child:not([data-label])>div,
+  .table-responsive-cards td:last-child:not([data-label])>a,
+  .table-responsive-cards td:last-child:not([data-label])>button {
     width: 100%;
     justify-content: center;
   }
-  .table-responsive-cards td:last-child:not([data-label]) > div > * {
+
+  .table-responsive-cards td:last-child:not([data-label])>div>* {
     flex: 1;
     justify-content: center;
   }
+
   .table-responsive-cards td::before {
     content: attr(data-label);
     grid-column: 1;
@@ -737,13 +771,33 @@ textarea {
 
 /* Dynamic Camera Zoom Focusing Each Part as It Joins */
 @keyframes cameraJoinZoom {
-  0%   { transform: scale(1.42) translate(16%, -6%); }
-  18%  { transform: scale(1.42) translate(16%, -6%); }
-  36%  { transform: scale(1.42) translate(-16%, -6%); }
-  54%  { transform: scale(1.24) translate(0%, 2%); }
-  72%  { transform: scale(1.36) translate(2%, 12%); }
-  86%  { transform: scale(1.26) translate(0%, -8%); }
-  100% { transform: scale(1) translate(0%, 0%); }
+  0% {
+    transform: scale(1.42) translate(16%, -6%);
+  }
+
+  18% {
+    transform: scale(1.42) translate(16%, -6%);
+  }
+
+  36% {
+    transform: scale(1.42) translate(-16%, -6%);
+  }
+
+  54% {
+    transform: scale(1.24) translate(0%, 2%);
+  }
+
+  72% {
+    transform: scale(1.36) translate(2%, 12%);
+  }
+
+  86% {
+    transform: scale(1.26) translate(0%, -8%);
+  }
+
+  100% {
+    transform: scale(1) translate(0%, 0%);
+  }
 }
 
 .bike-ground-shadow {
@@ -757,9 +811,19 @@ textarea {
 }
 
 @keyframes shineSweep {
-  0%   { opacity: 0; transform: translateX(0) skewX(-20deg); }
-  25%  { opacity: 0.9; }
-  100% { opacity: 0; transform: translateX(520px) skewX(-20deg); }
+  0% {
+    opacity: 0;
+    transform: translateX(0) skewX(-20deg);
+  }
+
+  25% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(520px) skewX(-20deg);
+  }
 }
 
 /* Spin wheels & ride smoothly across screen once built */
@@ -775,43 +839,98 @@ textarea {
 }
 
 @keyframes joinRearWheel {
-  from { opacity: 0; transform: translate(-260px, 120px) rotate(-160deg) scale(0.92); }
-  to   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  from {
+    opacity: 0;
+    transform: translate(-260px, 120px) rotate(-160deg) scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
 }
 
 @keyframes joinFrontWheel {
-  from { opacity: 0; transform: translate(260px, 120px) rotate(160deg) scale(0.92); }
-  to   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  from {
+    opacity: 0;
+    transform: translate(260px, 120px) rotate(160deg) scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
 }
 
 @keyframes joinFrame {
-  from { opacity: 0; transform: translateY(-170px) scale(0.9); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-170px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes joinSaddle {
-  from { opacity: 0; transform: translate(-90px, -110px) scale(0.9); }
-  to   { opacity: 1; transform: translate(0, 0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translate(-90px, -110px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
 }
 
 @keyframes joinHandlebar {
-  from { opacity: 0; transform: translate(110px, -110px) scale(0.9); }
-  to   { opacity: 1; transform: translate(0, 0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translate(110px, -110px) scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
 }
 
 @keyframes joinCrank {
-  from { opacity: 0; transform: scale(0.25) rotate(-90deg); }
-  to   { opacity: 1; transform: scale(1) rotate(0deg); }
+  from {
+    opacity: 0;
+    transform: scale(0.25) rotate(-90deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
 }
 
 @keyframes roadShow {
-  to { opacity: 1; }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes bikeRunAcross {
-  0%   { transform: translateX(0); opacity: 1; }
-  14%  { transform: translateX(-16px); opacity: 1; }
-  100% { transform: translateX(115vw); opacity: 0; }
+  0% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+
+  14% {
+    transform: translateX(-16px);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateX(115vw);
+    opacity: 0;
+  }
 }
 
 .intro-brand-block {
@@ -857,22 +976,53 @@ textarea {
 }
 
 @keyframes introWordUp {
-  from { opacity: 0; transform: translateY(22px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes introSweepLine {
-  to { width: 250px; }
+  to {
+    width: 250px;
+  }
 }
 
-/* Up-to-Down Falling Entrance Effect Across Public, Back-to-Catalogue & Admin */
-.fall-ready [data-fall] {
-  animation: fallDownIn 400ms cubic-bezier(0.22, 1, 0.36, 1) var(--fall-delay, 0ms) both;
+/* Up-to-Down Falling Entrance & Scroll-Reveal Effect Across Public, Back-to-Catalogue & Admin */
+.fall-ready [data-fall]:not(.is-revealed):not(.fall-done) {
+  opacity: 0;
+  transform: translateY(-24px);
+}
+
+.fall-ready [data-fall].is-revealed:not(.fall-done) {
+  animation: fallDownIn 480ms cubic-bezier(0.22, 1, 0.36, 1) var(--fall-delay, 0ms) both;
 }
 
 @keyframes fallDownIn {
-  from { opacity: 0; transform: translateY(-18px); }
-  to   { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fall-ready [data-fall]:not(.is-revealed):not(.fall-done) {
+    opacity: 1;
+    transform: none;
+  }
+  .fall-ready [data-fall].is-revealed:not(.fall-done) {
+    animation: none;
+  }
 }
 
 .detail-reveal {
@@ -880,8 +1030,15 @@ textarea {
 }
 
 @keyframes productDetailZoom {
-  from { opacity: 0; transform: translateY(18px) scale(0.96); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* Centered Blurred Enquiry Status Overlay */
@@ -992,38 +1149,98 @@ textarea {
   transform-origin: center;
 }
 
-.succ-bubble-1 { animation: succBubblePop 460ms ease-out 960ms forwards; }
-.succ-bubble-2 { animation: succBubblePop2 480ms ease-out 990ms forwards; }
-.succ-bubble-3 { animation: succBubblePop3 500ms ease-out 1020ms forwards; }
+.succ-bubble-1 {
+  animation: succBubblePop 460ms ease-out 960ms forwards;
+}
+
+.succ-bubble-2 {
+  animation: succBubblePop2 480ms ease-out 990ms forwards;
+}
+
+.succ-bubble-3 {
+  animation: succBubblePop3 500ms ease-out 1020ms forwards;
+}
 
 @keyframes succCircleExpand {
-  0%   { transform: scale(0.06); }
-  78%  { transform: scale(1.04); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.06);
+  }
+
+  78% {
+    transform: scale(1.04);
+  }
+
+  100% {
+    transform: scale(1);
+  }
 }
 
 @keyframes succRayShoot {
-  0%   { opacity: 0; stroke-dashoffset: 12; }
-  35%  { opacity: 1; stroke-dashoffset: 0; }
-  100% { opacity: 0; stroke-dashoffset: -12; }
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 12;
+  }
+
+  35% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -12;
+  }
 }
 
 @keyframes succBubblePop {
-  0%   { opacity: 0; transform: translate(0, 0) scale(0.2); }
-  45%  { opacity: 1; transform: translate(3px, -3px) scale(1.1); }
-  100% { opacity: 0; transform: translate(6px, -6px) scale(0.4); }
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2);
+  }
+
+  45% {
+    opacity: 1;
+    transform: translate(3px, -3px) scale(1.1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(6px, -6px) scale(0.4);
+  }
 }
 
 @keyframes succBubblePop2 {
-  0%   { opacity: 0; transform: translate(0, 0) scale(0.2); }
-  45%  { opacity: 0.95; transform: translate(6px, -1px) scale(1); }
-  100% { opacity: 0; transform: translate(10px, -2px) scale(0.35); }
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2);
+  }
+
+  45% {
+    opacity: 0.95;
+    transform: translate(6px, -1px) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(10px, -2px) scale(0.35);
+  }
 }
 
 @keyframes succBubblePop3 {
-  0%   { opacity: 0; transform: translate(0, 0) scale(0.2); }
-  45%  { opacity: 0.9; transform: translate(1px, -6px) scale(0.95); }
-  100% { opacity: 0; transform: translate(2px, -10px) scale(0.3); }
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2);
+  }
+
+  45% {
+    opacity: 0.9;
+    transform: translate(1px, -6px) scale(0.95);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(2px, -10px) scale(0.3);
+  }
 }
 
 /* Video-Matched Fail Cross (Pink Circle -> Red Inner Circle -> Dual Diagonal X -> Pink Pulse Ring) */
@@ -1075,17 +1292,33 @@ textarea {
 }
 
 @keyframes failDiscIn {
-  from { transform: scale(0.12); }
-  to   { transform: scale(1); }
+  from {
+    transform: scale(0.12);
+  }
+
+  to {
+    transform: scale(1);
+  }
 }
 
 @keyframes failPulseOut {
-  0%   { opacity: 0.55; stroke-width: 4; r: 44; }
-  100% { opacity: 0; stroke-width: 10; r: 53; }
+  0% {
+    opacity: 0.55;
+    stroke-width: 4;
+    r: 44;
+  }
+
+  100% {
+    opacity: 0;
+    stroke-width: 10;
+    r: 53;
+  }
 }
 
 @keyframes slomoDraw {
-  to { stroke-dashoffset: 0; }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 html.mlc-skip-intro #intro-overlay {
@@ -1134,8 +1367,13 @@ html.mlc-skip-intro #intro-overlay {
 }
 
 @keyframes spinWheel {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .loader-text {
@@ -1164,7 +1402,9 @@ html.mlc-skip-intro #intro-overlay {
 }
 
 @keyframes shimmer {
-  100% { transform: translateX(100%); }
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 .skel-card {
@@ -1207,8 +1447,15 @@ html.mlc-skip-intro #intro-overlay {
 }
 
 @keyframes modalIn {
-  from { opacity: 0; transform: translateY(10px) scale(0.98); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .modal-header {
@@ -1278,18 +1525,40 @@ html.mlc-skip-intro #intro-overlay {
 }
 
 @keyframes toastThrowIn {
-  from { opacity: 0; transform: translateX(120%); }
-  to   { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(120%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes toastThrowOut {
-  from { opacity: 1; transform: translateX(0); }
-  to   { opacity: 0; transform: translateX(125%); }
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(125%);
+  }
 }
 
-.toast.toast-success { border-left-color: #22C55E; }
-.toast.toast-warning { border-left-color: #F59E0B; }
-.toast.toast-danger  { border-left-color: #EF4444; }
+.toast.toast-success {
+  border-left-color: #22C55E;
+}
+
+.toast.toast-warning {
+  border-left-color: #F59E0B;
+}
+
+.toast.toast-danger {
+  border-left-color: #EF4444;
+}
 
 /* Animated Scroll-to-Top Progress Ring */
 .scroll-top-btn {
@@ -1363,7 +1632,8 @@ html.mlc-skip-intro #intro-overlay {
 
 @media (max-width: 1023px) {
   body.is-admin .scroll-top-btn {
-    bottom: 80px; /* Keep clear of mobile bottom nav */
+    bottom: 80px;
+    /* Keep clear of mobile bottom nav */
   }
 }
 
@@ -1373,6 +1643,7 @@ html.mlc-skip-intro #intro-overlay {
     background: #FFFFFF !important;
     color: #111827 !important;
   }
+
   .no-print,
   .public-header,
   .public-footer,
@@ -1383,10 +1654,12 @@ html.mlc-skip-intro #intro-overlay {
   .toast-container {
     display: none !important;
   }
+
   .admin-main {
     margin-left: 0 !important;
     padding: 0 !important;
   }
+
   .invoice-sheet {
     box-shadow: none !important;
     border: none !important;
