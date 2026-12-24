@@ -12,13 +12,44 @@
   var reportFrom = '';
   var reportTo = '';
 
-  function renderCustomers() {
+  function getFilteredCustomers() {
     var st = global.MLCStore.getState();
-    var esc = global.MLCStore.escapeHtml;
     var q = custSearch.trim().toLowerCase();
-    var list = st.customers.filter(function (c) {
+    return st.customers.filter(function (c) {
       return !q || c.name.toLowerCase().indexOf(q) > -1 || c.mobile.indexOf(q) > -1 || c.id.toLowerCase().indexOf(q) > -1;
     });
+  }
+
+  function renderCustomerRowsHtml(slice) {
+    var st = global.MLCStore.getState();
+    var esc = global.MLCStore.escapeHtml;
+    if (!slice.length) {
+      return '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px;">No customers match your search.</td></tr>';
+    }
+    return slice.map(function (c) {
+      var invCount = st.invoices.filter(function (i) { return i.customerId === c.id && i.status !== 'Cancelled'; }).length;
+      var repCount = st.repairs.filter(function (r) { return r.customerId === c.id && r.status !== 'Cancelled'; }).length;
+      return (
+        '<tr>' +
+        '  <td data-label="ID"><strong>' + esc(c.id) + '</strong></td>' +
+        '  <td data-label="Name"><strong>' + esc(c.name) + '</strong></td>' +
+        '  <td data-label="Mobile">' + esc(c.mobile) + '</td>' +
+        '  <td data-label="City">' + esc(c.city || '-') + '</td>' +
+        '  <td data-label="History">' + invCount + ' bills &bull; ' + repCount + ' repairs</td>' +
+        '  <td data-label="Status"><span class="badge ' + (c.active ? 'badge-success' : 'badge-danger') + '">' + (c.active ? 'Active' : 'Inactive') + '</span></td>' +
+        '  <td><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
+        '    <a href="#/admin/customer/' + encodeURIComponent(c.id) + '" class="btn btn-primary btn-sm">Profile</a>' +
+        '    <button type="button" class="btn btn-outline btn-sm" data-edit-cust="' + esc(c.id) + '">Edit</button>' +
+        '    <button type="button" class="btn btn-ghost btn-sm" data-toggle-cust="' + esc(c.id) + '">' + (c.active ? 'Deactivate' : 'Activate') + '</button>' +
+        '  </div></td>' +
+        '</tr>'
+      );
+    }).join('');
+  }
+
+  function renderCustomers() {
+    var esc = global.MLCStore.escapeHtml;
+    var list = getFilteredCustomers();
     var pageSize = 8;
     var maxP = Math.max(1, Math.ceil(list.length / pageSize));
     if (custPage > maxP) custPage = maxP;
@@ -30,26 +61,11 @@
       '<div class="card" style="padding:12px;margin-bottom:14px;"><input id="cust-search-inp" class="input" placeholder="Search customer name, mobile, or CUST- ID..." value="' + esc(custSearch) + '"/></div>' +
       '<div class="card table-wrap">' +
       '  <table class="table table-responsive-cards">' +
-      '    <thead><tr><th>ID</th><th>Name</th><th>Mobile</th><th>City</th><th>Orders / Repairs</th><th>Actions</th></tr></thead>' +
-      '    <tbody>' +
-      slice.map(function (c) {
-        var invCount = st.invoices.filter(function (i) { return i.customerId === c.id; }).length;
-        var repCount = st.repairs.filter(function (r) { return r.customerId === c.id; }).length;
-        return (
-          '<tr>' +
-          '  <td data-label="ID"><strong>' + esc(c.id) + '</strong></td>' +
-          '  <td data-label="Name"><strong>' + esc(c.name) + '</strong></td>' +
-          '  <td data-label="Mobile">' + esc(c.mobile) + '</td>' +
-          '  <td data-label="City">' + esc(c.city || '-') + '</td>' +
-          '  <td data-label="History">' + invCount + ' bills &bull; ' + repCount + ' repairs</td>' +
-          '  <td><a href="#/admin/customer/' + encodeURIComponent(c.id) + '" class="btn btn-primary btn-sm">Open Profile</a></td>' +
-          '</tr>'
-        );
-      }).join('') +
-      '    </tbody>' +
+      '    <thead><tr><th>ID</th><th>Name</th><th>Mobile</th><th>City</th><th>Orders / Repairs</th><th>Status</th><th>Actions</th></tr></thead>' +
+      '    <tbody id="cust-search-tbody">' + renderCustomerRowsHtml(slice) + '</tbody>' +
       '  </table>' +
       '</div>' +
-      global.MLCStore.renderPagination(list.length, pageSize, custPage, 'data-cust-page')
+      '<div id="cust-search-pag">' + global.MLCStore.renderPagination(list.length, pageSize, custPage, 'data-cust-page') + '</div>'
     );
   }
 
@@ -60,12 +76,14 @@
     if (!c) return '<div class="card card-body">Customer not found.</div>';
 
     var invs = st.invoices.filter(function (i) { return i.customerId === c.id; });
+    var activeInvs = invs.filter(function (i) { return i.status !== 'Cancelled'; });
     var reps = st.repairs.filter(function (r) { return r.customerId === c.id; });
-    var pays = st.payments.filter(function (p) { return p.customerId === c.id; });
-    var totalBuy = invs.reduce(function (s, i) { return s + Number(i.grandTotal); }, 0);
-    var totalRep = reps.reduce(function (s, r) { return s + Number(r.totalCost); }, 0);
+    var activeReps = reps.filter(function (r) { return r.status !== 'Cancelled'; });
+    var pays = st.payments.filter(function (p) { return p.customerId === c.id && p.status !== 'Voided'; });
+    var totalBuy = activeInvs.reduce(function (s, i) { return s + Number(i.grandTotal); }, 0);
+    var totalRep = activeReps.reduce(function (s, r) { return s + Number(r.totalCost); }, 0);
     var totalPaid = pays.reduce(function (s, p) { return s + Number(p.amount); }, 0);
-    var outBal = invs.reduce(function (s, i) { return s + Number(i.balance); }, 0) + reps.reduce(function (s, r) { return s + Number(r.balance); }, 0);
+    var outBal = activeInvs.reduce(function (s, i) { return s + Number(i.balance); }, 0) + activeReps.reduce(function (s, r) { return s + Number(r.balance); }, 0);
 
     var tabContent = '';
     if (custTab === 'overview') {
@@ -136,7 +154,8 @@
       '</div>' +
       '<div class="card table-wrap"><table class="table table-responsive-cards"><thead><tr><th>Pay ID</th><th>Date</th><th>Customer</th><th>Target</th><th>Method</th><th>Amount</th><th>Notes</th></tr></thead><tbody>' +
       paySlice.map(function (p) {
-        return '<tr><td data-label="Pay ID"><strong>' + esc(p.id) + '</strong></td><td data-label="Date">' + esc(p.date) + '</td><td data-label="Customer">' + esc(p.customerName) + '</td><td data-label="Target">' + esc(p.targetType + ' ' + p.targetId) + '</td><td data-label="Method">' + esc(p.method) + '</td><td data-label="Amount" class="num"><strong>' + global.MLCStore.formatINRCompact(p.amount) + '</strong></td><td data-label="Notes">' + esc(p.notes || p.reference || '-') + '</td></tr>';
+        var voidTag = p.status === 'Voided' ? ' <span class="badge badge-danger">Voided</span>' : '';
+        return '<tr><td data-label="Pay ID"><strong>' + esc(p.id) + '</strong>' + voidTag + '</td><td data-label="Date">' + esc(p.date) + '</td><td data-label="Customer">' + esc(p.customerName) + '</td><td data-label="Target">' + esc(p.targetType + ' ' + p.targetId) + '</td><td data-label="Method">' + esc(p.method) + '</td><td data-label="Amount" class="num"><strong>' + global.MLCStore.formatINRCompact(p.amount) + '</strong></td><td data-label="Notes">' + esc(p.notes || p.reference || '-') + '</td></tr>';
       }).join('') +
       '</tbody></table></div>' +
       global.MLCStore.renderPagination(st.payments.length, pageSize, payPage, 'data-pay-page')
@@ -180,9 +199,12 @@
     var invs = st.invoices.filter(function (i) { return i.status !== 'Cancelled' && inRange(i.date); });
     var reps = st.repairs.filter(function (r) { return r.status !== 'Cancelled' && inRange(r.dateReceived); });
     var exps = st.expenses.filter(function (e) { return inRange(e.date); });
-    var pays = st.payments.filter(function (p) { return inRange(p.date); });
+    var pays = st.payments.filter(function (p) { return p.status !== 'Voided' && inRange(p.date); });
+    var rets = (st.salesReturns || []).filter(function (sr) { return inRange(sr.date); });
 
     var salesRev = invs.reduce(function (s, i) { return s + Number(i.grandTotal); }, 0);
+    var totalReturns = rets.reduce(function (s, sr) { return s + Number(sr.refundAmount || 0); }, 0);
+    var netSalesRev = global.MLCStore.roundMoney(Math.max(0, salesRev - totalReturns));
     var cogs = invs.reduce(function (s, i) {
       return s + i.items.reduce(function (isum, it) { return isum + Number(it.supplierPrice || 0) * Number(it.qty); }, 0);
     }, 0);
@@ -194,7 +216,12 @@
     var pageSize = 8;
     var bodyHtml = '';
     var pagerHtml = '';
-    if (reportTab === 'sales') {
+    var invalidRange = !!(reportFrom && reportTo && reportFrom > reportTo);
+    if (invalidRange) {
+      bodyHtml = '<div class="muted" style="text-align:center;padding:24px;">Invalid date range: "From Date" cannot be after "To Date".</div>';
+    } else if (reportTab === 'sales') {
+      var maxSP = Math.max(1, Math.ceil(invs.length / pageSize));
+      if (reportPage > maxSP) reportPage = maxSP;
       var sSlice = invs.slice((reportPage - 1) * pageSize, reportPage * pageSize);
       bodyHtml = '<table class="table table-responsive-cards"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Total</th><th>Est. Gross Profit</th></tr></thead><tbody>' +
         sSlice.map(function (i) {
@@ -203,6 +230,8 @@
         }).join('') + '</tbody></table>';
       pagerHtml = global.MLCStore.renderPagination(invs.length, pageSize, reportPage, 'data-report-page');
     } else if (reportTab === 'inventory') {
+      var maxIP = Math.max(1, Math.ceil(st.products.length / pageSize));
+      if (reportPage > maxIP) reportPage = maxIP;
       var iSlice = st.products.slice((reportPage - 1) * pageSize, reportPage * pageSize);
       bodyHtml = '<table class="table table-responsive-cards"><thead><tr><th>SKU</th><th>Product</th><th>Stock</th><th>Supplier Cost</th><th>Stock Value (Cost)</th></tr></thead><tbody>' +
         iSlice.map(function (p) {
@@ -210,6 +239,8 @@
         }).join('') + '</tbody></table>';
       pagerHtml = global.MLCStore.renderPagination(st.products.length, pageSize, reportPage, 'data-report-page');
     } else if (reportTab === 'repairs') {
+      var maxRP = Math.max(1, Math.ceil(reps.length / pageSize));
+      if (reportPage > maxRP) reportPage = maxRP;
       var rSlice = reps.slice((reportPage - 1) * pageSize, reportPage * pageSize);
       bodyHtml = '<table class="table table-responsive-cards"><thead><tr><th>Job ID</th><th>Date</th><th>Product</th><th>Status</th><th>Total</th><th>Paid</th></tr></thead><tbody>' +
         rSlice.map(function (r) {
@@ -220,7 +251,9 @@
       bodyHtml =
         '<div class="grid-2">' +
         '  <div class="card" style="padding:16px;"><h3 style="margin:0 0 10px;">Financial Breakdown (Honest Metrics)</h3>' +
-        '    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-color);"><span>Sales Revenue</span><strong class="num">' + global.MLCStore.formatINR(salesRev) + '</strong></div>' +
+        '    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-color);"><span>Gross Sales Revenue</span><strong class="num">' + global.MLCStore.formatINR(salesRev) + '</strong></div>' +
+        '    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-color);"><span>Sales Returns / Refunds</span><strong class="num" style="color:var(--warning-text);">-' + global.MLCStore.formatINR(totalReturns) + '</strong></div>' +
+        '    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-color);"><span>Net Sales Revenue</span><strong class="num">' + global.MLCStore.formatINR(netSalesRev) + '</strong></div>' +
         '    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-color);"><span>Estimated Gross Profit on Sales</span><strong class="num">' + global.MLCStore.formatINR(estGrossProfit) + '</strong></div>' +
         '    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-color);"><span>Repair Billed Revenue</span><strong class="num">' + global.MLCStore.formatINR(repairRev) + '</strong></div>' +
         '    <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-color);"><span>Cash / UPI Collected</span><strong class="num">' + global.MLCStore.formatINR(totalCollected) + '</strong></div>' +
@@ -262,38 +295,109 @@
 
   function bindEvents(section, rerender) {
     if (section === 'customers') {
+      function bindCustRowActions() {
+        document.querySelectorAll('[data-edit-cust]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var cid = btn.getAttribute('data-edit-cust');
+            var c = global.MLCStore.getState().customers.find(function (x) { return x.id === cid; });
+            if (!c) return;
+            var esc = global.MLCStore.escapeHtml;
+            global.MLCApp.openModal('Edit Customer — ' + c.id,
+              '<form id="edit-cust-form"><div class="form-grid"><div class="form-group"><label class="form-label">Customer Name *</label><input class="input" name="name" required value="' + esc(c.name) + '"/></div><div class="form-group"><label class="form-label">Mobile (10 digits) *</label><input class="input" type="tel" inputmode="numeric" maxlength="10" name="mobile" required value="' + esc(c.mobile) + '"/></div><div class="form-group"><label class="form-label">WhatsApp Number</label><input class="input" type="tel" inputmode="numeric" maxlength="10" name="whatsapp" value="' + esc(c.whatsapp || '') + '"/></div><div class="form-group"><label class="form-label">City</label><input class="input" name="city" value="' + esc(c.city || '') + '"/></div><div class="form-group full"><label class="form-label">Address</label><input class="input" name="address" value="' + esc(c.address || '') + '"/></div></div><div style="margin-top:12px;"><button type="submit" class="btn btn-primary">Save Customer</button></div></form>'
+            );
+            document.getElementById('edit-cust-form').addEventListener('submit', function (e) {
+              e.preventDefault();
+              var st = global.MLCStore.getState();
+              var fd = new FormData(e.target);
+              var name = global.MLCStore.cleanText(fd.get('name'));
+              var mob = global.MLCStore.cleanDigits(fd.get('mobile'), 10);
+              var waRaw = global.MLCStore.cleanDigits(fd.get('whatsapp'), 10);
+              if (!name || mob.length !== 10 || (waRaw && waRaw.length !== 10)) {
+                global.MLCApp.toast('Enter Customer Name and valid 10-digit Mobile/WhatsApp number.', 'danger');
+                return;
+              }
+              if (st.customers.some(function (x) { return x.id !== cid && x.mobile === mob; })) {
+                global.MLCApp.toast('Another customer already uses mobile ' + mob + '.', 'danger');
+                return;
+              }
+              c.name = name;
+              c.mobile = mob;
+              c.whatsapp = waRaw || mob;
+              c.city = global.MLCStore.cleanText(fd.get('city'));
+              c.address = global.MLCStore.cleanText(fd.get('address'));
+              global.MLCStore.saveState();
+              global.MLCApp.closeModal();
+              global.MLCApp.toast('Customer updated.', 'success');
+              refreshCustomersTable();
+            });
+          });
+        });
+        document.querySelectorAll('[data-toggle-cust]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var cid = btn.getAttribute('data-toggle-cust');
+            var c = global.MLCStore.getState().customers.find(function (x) { return x.id === cid; });
+            if (c) {
+              c.active = !c.active;
+              global.MLCStore.saveState();
+              global.MLCApp.toast('Customer ' + (c.active ? 'activated' : 'deactivated') + '.', 'info');
+              refreshCustomersTable();
+            }
+          });
+        });
+        document.querySelectorAll('[data-cust-page]').forEach(function (btn) {
+          btn.addEventListener('click', function () { custPage = Number(btn.getAttribute('data-cust-page')) || 1; refreshCustomersTable(); });
+        });
+      }
+      function refreshCustomersTable() {
+        var tbody = document.getElementById('cust-search-tbody');
+        var pag = document.getElementById('cust-search-pag');
+        if (!tbody || !pag) { rerender(); return; }
+        var list = getFilteredCustomers();
+        var pageSize = 8;
+        var maxP = Math.max(1, Math.ceil(list.length / pageSize));
+        if (custPage > maxP) custPage = maxP;
+        var slice = list.slice((custPage - 1) * pageSize, custPage * pageSize);
+        tbody.innerHTML = renderCustomerRowsHtml(slice);
+        pag.innerHTML = global.MLCStore.renderPagination(list.length, pageSize, custPage, 'data-cust-page');
+        bindCustRowActions();
+      }
       var cs = document.getElementById('cust-search-inp');
-      if (cs) cs.addEventListener('input', function () { custSearch = cs.value; custPage = 1; rerender(); });
-      document.querySelectorAll('[data-cust-page]').forEach(function (btn) {
-        btn.addEventListener('click', function () { custPage = Number(btn.getAttribute('data-cust-page')) || 1; rerender(); });
-      });
+      if (cs) cs.addEventListener('input', function () { custSearch = cs.value; custPage = 1; refreshCustomersTable(); });
+      bindCustRowActions();
+
       var addBtn = document.getElementById('add-cust-btn');
       if (addBtn) {
         addBtn.addEventListener('click', function () {
           global.MLCApp.openModal('Register Customer',
-            '<form id="new-cust-form"><div class="form-grid"><div class="form-group"><label class="form-label">Customer Name *</label><input class="input" name="name" required/></div><div class="form-group"><label class="form-label">Mobile Number *</label><input class="input" name="mobile" required/></div><div class="form-group"><label class="form-label">WhatsApp Number</label><input class="input" name="whatsapp"/></div><div class="form-group"><label class="form-label">City</label><input class="input" name="city"/></div><div class="form-group full"><label class="form-label">Address</label><input class="input" name="address"/></div></div><div style="margin-top:12px;"><button type="submit" class="btn btn-primary">Save Customer</button></div></form>'
+            '<form id="new-cust-form"><div class="form-grid"><div class="form-group"><label class="form-label">Customer Name *</label><input class="input" name="name" required/></div><div class="form-group"><label class="form-label">Mobile Number (10 digits) *</label><input class="input" type="tel" inputmode="numeric" maxlength="10" name="mobile" required/></div><div class="form-group"><label class="form-label">WhatsApp Number</label><input class="input" type="tel" inputmode="numeric" maxlength="10" name="whatsapp"/></div><div class="form-group"><label class="form-label">City</label><input class="input" name="city"/></div><div class="form-group full"><label class="form-label">Address</label><input class="input" name="address"/></div></div><div style="margin-top:12px;"><button type="submit" class="btn btn-primary">Save Customer</button></div></form>'
           );
           document.getElementById('new-cust-form').addEventListener('submit', function (e) {
             e.preventDefault();
             var st = global.MLCStore.getState();
             var fd = new FormData(e.target);
-            var mob = String(fd.get('mobile')).trim();
+            var cname = global.MLCStore.cleanText(fd.get('name'));
+            var mob = global.MLCStore.cleanDigits(fd.get('mobile'), 10);
+            var waRaw = global.MLCStore.cleanDigits(fd.get('whatsapp'), 10);
+            if (!cname || mob.length !== 10 || (waRaw && waRaw.length !== 10)) {
+              global.MLCApp.toast('Enter Customer Name and valid 10-digit Mobile/WhatsApp number.', 'danger');
+              return;
+            }
             if (st.customers.some(function (c) { return c.mobile === mob; })) {
               global.MLCApp.toast('A customer with mobile ' + mob + ' is already registered!', 'danger');
               return;
             }
             var nc = {
               id: global.MLCStore.nextId('customer', st.settings.customerPrefix),
-              name: String(fd.get('name')).trim(),
-              mobile: mob, whatsapp: String(fd.get('whatsapp') || mob).trim(),
-              email: '', address: String(fd.get('address') || '').trim(), city: String(fd.get('city') || '').trim(), state: '', pin: '',
+              name: cname,
+              mobile: mob, whatsapp: waRaw || mob,
+              email: '', address: global.MLCStore.cleanText(fd.get('address')), city: global.MLCStore.cleanText(fd.get('city')), state: '', pin: '',
               createdAt: global.MLCStore.todayISO(), active: true, notes: ''
             };
             st.customers.unshift(nc);
             global.MLCStore.saveState();
             global.MLCApp.closeModal();
             global.MLCApp.toast('Customer ' + nc.id + ' registered!', 'success');
-            rerender();
+            refreshCustomersTable();
           });
         });
       }
@@ -321,8 +425,8 @@
       function openPayModal(preType, preId) {
         var st = global.MLCStore.getState();
         var targets = []
-          .concat(st.invoices.filter(function (i) { return i.balance > 0; }).map(function (i) { return { type: 'Invoice', id: i.id, label: i.id + ' — ' + i.customerName + ' (Due: ' + global.MLCStore.formatINRCompact(i.balance) + ')', bal: i.balance }; }))
-          .concat(st.repairs.filter(function (r) { return r.balance > 0; }).map(function (r) { return { type: 'Repair', id: r.id, label: r.id + ' — ' + r.customerName + ' (Due: ' + global.MLCStore.formatINRCompact(r.balance) + ')', bal: r.balance }; }));
+          .concat(st.invoices.filter(function (i) { return i.status !== 'Cancelled' && i.balance > 0; }).map(function (i) { return { type: 'Invoice', id: i.id, label: i.id + ' — ' + i.customerName + ' (Due: ' + global.MLCStore.formatINRCompact(i.balance) + ')', bal: i.balance }; }))
+          .concat(st.repairs.filter(function (r) { return r.status !== 'Cancelled' && r.balance > 0; }).map(function (r) { return { type: 'Repair', id: r.id, label: r.id + ' — ' + r.customerName + ' (Due: ' + global.MLCStore.formatINRCompact(r.balance) + ')', bal: r.balance }; }));
         if (!targets.length) { global.MLCApp.toast('No outstanding balances found!', 'info'); return; }
         global.MLCApp.openModal('Record Payment',
           '<form id="pay-modal-form"><div class="form-grid"><div class="form-group full"><label class="form-label">Select Invoice / Repair Job</label><select id="pay-target-sel" class="select" name="target">' +
@@ -397,10 +501,16 @@
             e.preventDefault();
             var st = global.MLCStore.getState();
             var fd = new FormData(e.target);
+            var desc = global.MLCStore.cleanText(fd.get('description'));
+            var amt = global.MLCStore.safeNonNegMoney(fd.get('amount'));
+            if (!desc || amt <= 0) {
+              global.MLCApp.toast('Enter expense description and amount > ₹0.', 'danger');
+              return;
+            }
             st.expenses.unshift({
               id: global.MLCStore.nextId('expense', 'EXP-'),
-              date: fd.get('date'), category: fd.get('category'), description: fd.get('description'),
-              amount: global.MLCStore.roundMoney(fd.get('amount')), method: fd.get('method'), reference: '', notes: ''
+              date: fd.get('date'), category: fd.get('category'), description: desc,
+              amount: amt, method: fd.get('method'), reference: '', notes: ''
             });
             global.MLCStore.saveState();
             global.MLCApp.closeModal();
@@ -453,17 +563,55 @@
       var expCsv = document.getElementById('export-csv-btn');
       if (expCsv) {
         expCsv.addEventListener('click', function () {
+          function csvCell(val) {
+            var s = String(val == null ? '' : val).replace(/"/g, '""');
+            if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+            return '"' + s + '"';
+          }
+          function inRange(dateStr) {
+            if (reportFrom && dateStr < reportFrom) return false;
+            if (reportTo && dateStr > reportTo) return false;
+            return true;
+          }
           var st = global.MLCStore.getState();
-          var rows = ['Invoice,Date,Customer,Total,Paid,Balance,Status']
-            .concat(st.invoices.map(function (i) {
-              return [i.id, i.date, '"' + i.customerName + '"', i.grandTotal, i.paidAmount, i.balance, i.paymentStatus].join(',');
-            }));
+          var invs = st.invoices.filter(function (i) { return i.status !== 'Cancelled' && inRange(i.date); });
+          var reps = st.repairs.filter(function (r) { return r.status !== 'Cancelled' && inRange(r.dateReceived); });
+          var rows = [];
+          if (reportTab === 'sales') {
+            rows.push(['Invoice', 'Date', 'Customer', 'Total', 'Paid', 'Balance', 'Status'].join(','));
+            invs.forEach(function (i) {
+              rows.push([csvCell(i.id), csvCell(i.date), csvCell(i.customerName), i.grandTotal, i.paidAmount, i.balance, csvCell(i.paymentStatus)].join(','));
+            });
+          } else if (reportTab === 'inventory') {
+            rows.push(['SKU', 'Product', 'Stock', 'Supplier Cost', 'Stock Value'].join(','));
+            st.products.forEach(function (p) {
+              rows.push([csvCell(p.code), csvCell(p.name), p.stock, p.supplierPrice, global.MLCStore.roundMoney(p.stock * p.supplierPrice)].join(','));
+            });
+          } else if (reportTab === 'repairs') {
+            rows.push(['Job ID', 'Date', 'Customer', 'Product', 'Status', 'Total', 'Paid', 'Balance'].join(','));
+            reps.forEach(function (r) {
+              rows.push([csvCell(r.id), csvCell(r.dateReceived), csvCell(r.customerName), csvCell(r.productType + ' ' + r.brand), csvCell(r.status), r.totalCost, r.paidAmount, r.balance].join(','));
+            });
+          } else {
+            var salesRev = invs.reduce(function (s, i) { return s + Number(i.grandTotal); }, 0);
+            var returnsVal = (st.salesReturns || []).filter(function (sr) { return inRange(sr.date); }).reduce(function (s, sr) { return s + Number(sr.refundAmount || 0); }, 0);
+            var repRev = reps.reduce(function (s, r) { return s + Number(r.totalCost); }, 0);
+            var coll = st.payments.filter(function (p) { return p.status !== 'Voided' && inRange(p.date); }).reduce(function (s, p) { return s + Number(p.amount); }, 0);
+            var exp = st.expenses.filter(function (e) { return inRange(e.date); }).reduce(function (s, e) { return s + Number(e.amount); }, 0);
+            rows.push(['Metric', 'Amount (INR)'].join(','));
+            rows.push(['Gross Sales Revenue', salesRev].join(','));
+            rows.push(['Sales Returns', returnsVal].join(','));
+            rows.push(['Net Sales Revenue', global.MLCStore.roundMoney(Math.max(0, salesRev - returnsVal))].join(','));
+            rows.push(['Repair Revenue', repRev].join(','));
+            rows.push(['Collected Payments', coll].join(','));
+            rows.push(['Recorded Expenses', exp].join(','));
+          }
           var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
           var a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = 'mahalaxmi-cycles-report.csv';
+          a.download = 'mahalaxmi-' + reportTab + '-report.csv';
           a.click();
-          global.MLCApp.toast('Demonstration CSV report downloaded.', 'success');
+          global.MLCApp.toast('CSV report downloaded (' + reportTab + ').', 'success');
         });
       }
     }

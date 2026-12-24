@@ -1,8 +1,12 @@
-const CACHE_NAME = 'mahalaxmi-cycles-v9';
+const CACHE_NAME = 'mahalaxmi-cycles-v10';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png',
+  './assets/icons/icon-192.svg',
+  './assets/icons/icon-512.svg',
   './assets/css/tokens.css',
   './assets/css/base.css',
   './assets/css/public.css',

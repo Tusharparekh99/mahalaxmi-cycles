@@ -23,17 +23,53 @@
 
   function calcPosTotals() {
     var subtotal = posState.cart.reduce(function (s, item) {
-      var line = (Number(item.unitPrice) - Number(item.discount || 0)) * Number(item.qty);
+      var price = Math.max(0, Number(item.unitPrice) || 0);
+      var disc = Math.min(price, Math.max(0, Number(item.discount) || 0));
+      var line = (price - disc) * Math.max(1, Number(item.qty) || 1);
       return s + Math.max(0, line);
     }, 0);
     subtotal = global.MLCStore.roundMoney(subtotal);
     var grandTotal = global.MLCStore.roundMoney(
-      Math.max(0, subtotal - Number(posState.billDiscount || 0) + Number(posState.extraCharges || 0) + Number(posState.labourCharges || 0))
+      Math.max(0, subtotal - Math.max(0, Number(posState.billDiscount) || 0) + Math.max(0, Number(posState.extraCharges) || 0) + Math.max(0, Number(posState.labourCharges) || 0))
     );
-    var paid = posState.paymentMode === 'Full' ? grandTotal : (posState.paymentMode === 'Pending' ? 0 : global.MLCStore.roundMoney(posState.paidAmount));
+    var paid = posState.paymentMode === 'Full' ? grandTotal : (posState.paymentMode === 'Pending' ? 0 : global.MLCStore.safeNonNegMoney(posState.paidAmount));
     if (paid > grandTotal) paid = grandTotal;
     var balance = global.MLCStore.roundMoney(Math.max(0, grandTotal - paid));
     return { subtotal: subtotal, grandTotal: grandTotal, paid: paid, balance: balance };
+  }
+
+  function renderPosGridCardsHtml(filteredProds, allowNeg) {
+    var esc = global.MLCStore.escapeHtml;
+    if (!filteredProds.length) {
+      return '<div class="card" style="grid-column:1/-1;padding:24px;text-align:center;" class="muted">No matching active products found.</div>';
+    }
+    return filteredProds.map(function (p) {
+      var out = p.stock <= 0 && !allowNeg;
+      return (
+        '<button type="button" class="card card-hover pos-item-card" data-pos-add="' + esc(p.id) + '" ' + (out ? 'disabled style="opacity:0.55;cursor:not-allowed;"' : '') + '>' +
+        '  <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">' +
+        '    <span class="muted" style="font-size:11px;">' + esc(p.code) + '</span>' +
+        '    <span class="badge ' + (p.stock <= 0 ? 'badge-danger' : (p.stock <= p.minStock ? 'badge-warning' : 'badge-success')) + '" style="font-size:10.5px;">' + p.stock + '</span>' +
+        '  </div>' +
+        '  <div style="font-weight:700;font-size:13.5px;text-align:left;">' + esc(p.name) + '</div>' +
+        '  <div style="display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:auto;">' +
+        '    <strong class="num" style="color:var(--blue-600);">' + global.MLCStore.formatINRCompact(p.sellingPrice) + '</strong>' +
+        '    <span class="badge badge-info">+ Add</span>' +
+        '  </div>' +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function getFilteredPosProducts() {
+    var st = global.MLCStore.getState();
+    var q = posState.search.trim().toLowerCase();
+    return st.products.filter(function (p) {
+      if (!p.active) return false;
+      if (q && p.name.toLowerCase().indexOf(q) === -1 && p.code.toLowerCase().indexOf(q) === -1 && (p.barcode || '').toLowerCase().indexOf(q) === -1) return false;
+      if (posState.categoryId !== 'all' && p.categoryId !== posState.categoryId) return false;
+      return true;
+    });
   }
 
   function renderPOS(preselectCustId) {
@@ -41,14 +77,7 @@
     var st = global.MLCStore.getState();
     var esc = global.MLCStore.escapeHtml;
     var totals = calcPosTotals();
-
-    var filteredProds = st.products.filter(function (p) {
-      if (!p.active) return false;
-      var q = posState.search.trim().toLowerCase();
-      if (q && p.name.toLowerCase().indexOf(q) === -1 && p.code.toLowerCase().indexOf(q) === -1 && (p.barcode || '').toLowerCase().indexOf(q) === -1) return false;
-      if (posState.categoryId !== 'all' && p.categoryId !== posState.categoryId) return false;
-      return true;
-    });
+    var filteredProds = getFilteredPosProducts();
 
     return (
       '<div class="page-header">' +
@@ -70,23 +99,8 @@
       '        <button type="button" class="tabs-scroll-btn" data-tabs-scroll="1" aria-label="More categories" style="margin-bottom:0;">›</button>' +
       '      </div>' +
       '    </div>' +
-      '    <div class="pos-product-grid">' +
-      filteredProds.map(function (p) {
-        var out = p.stock <= 0 && !st.settings.allowNegativeStock;
-        return (
-          '<button type="button" class="card card-hover pos-item-card" data-pos-add="' + esc(p.id) + '" ' + (out ? 'disabled style="opacity:0.55;cursor:not-allowed;"' : '') + '>' +
-          '  <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">' +
-          '    <span class="muted" style="font-size:11px;">' + esc(p.code) + '</span>' +
-          '    <span class="badge ' + (p.stock <= 0 ? 'badge-danger' : (p.stock <= p.minStock ? 'badge-warning' : 'badge-success')) + '" style="font-size:10.5px;">' + p.stock + '</span>' +
-          '  </div>' +
-          '  <div style="font-weight:700;font-size:13.5px;text-align:left;">' + esc(p.name) + '</div>' +
-          '  <div style="display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:auto;">' +
-          '    <strong class="num" style="color:var(--blue-600);">' + global.MLCStore.formatINRCompact(p.sellingPrice) + '</strong>' +
-          '    <span class="badge badge-info">+ Add</span>' +
-          '  </div>' +
-          '</button>'
-        );
-      }).join('') +
+      '    <div id="pos-product-grid" class="pos-product-grid">' +
+      renderPosGridCardsHtml(filteredProds, st.settings.allowNegativeStock) +
       '    </div>' +
       '  </div>' +
       '  <div class="card pos-cart-panel ' + (posState.mobileShowCart ? '' : 'mobile-hidden') + '">' +
@@ -108,7 +122,7 @@
       '        </select>' +
       '      </div>' +
       (posState.customerId === 'walkin'
-        ? '<div class="form-grid" style="margin-bottom:10px;"><input id="pos-walkin-name" class="input" placeholder="Walk-in Name" value="' + esc(posState.walkinName) + '"/><input id="pos-walkin-mobile" class="input" placeholder="Mobile (Optional)" value="' + esc(posState.walkinMobile) + '"/></div>'
+        ? '<div class="form-grid" style="margin-bottom:10px;"><input id="pos-walkin-name" class="input" placeholder="Walk-in Name" value="' + esc(posState.walkinName) + '"/><input id="pos-walkin-mobile" class="input" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit Mobile (Optional)" value="' + esc(posState.walkinMobile) + '"/></div>'
         : '') +
       '      <div style="display:flex;flex-direction:column;gap:8px;max-height:310px;overflow-y:auto;margin-bottom:12px;">' +
       (posState.cart.length
@@ -151,17 +165,17 @@
       (posState.paymentMode === 'Partial'
         ? '<div class="form-group" style="margin-bottom:10px;"><label class="form-label">Paid Amount (₹)</label><input id="pos-paid-amt" class="input" type="number" min="0" max="' + totals.grandTotal + '" value="' + posState.paidAmount + '"/></div>'
         : '') +
-      '      <div style="padding:10px;border-radius:var(--radius-sm);background:var(--bg-subtle);border:1px solid var(--border-color);margin-bottom:12px;font-size:13px;">' +
-      '        <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong class="num">' + global.MLCStore.formatINR(totals.subtotal) + '</strong></div>' +
-      '        <div style="display:flex;justify-content:space-between;font-size:17px;margin-top:4px;color:var(--blue-600);"><strong>Grand Total</strong><strong class="num">' + global.MLCStore.formatINR(totals.grandTotal) + '</strong></div>' +
-      '        <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px;" class="muted"><span>Paid: ' + global.MLCStore.formatINR(totals.paid) + '</span><span>Balance: ' + global.MLCStore.formatINR(totals.balance) + '</span></div>' +
+      '      <div id="pos-summary-box" style="padding:10px;border-radius:var(--radius-sm);background:var(--bg-subtle);border:1px solid var(--border-color);margin-bottom:12px;font-size:13px;">' +
+      '        <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong id="pos-sum-sub" class="num">' + global.MLCStore.formatINR(totals.subtotal) + '</strong></div>' +
+      '        <div style="display:flex;justify-content:space-between;font-size:17px;margin-top:4px;color:var(--blue-600);"><strong>Grand Total</strong><strong id="pos-sum-grand" class="num">' + global.MLCStore.formatINR(totals.grandTotal) + '</strong></div>' +
+      '        <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px;" class="muted"><span id="pos-sum-paid">Paid: ' + global.MLCStore.formatINR(totals.paid) + '</span><span id="pos-sum-bal">Balance: ' + global.MLCStore.formatINR(totals.balance) + '</span></div>' +
       '      </div>' +
       '      <button type="button" id="pos-generate-btn" class="btn btn-primary btn-lg" style="width:100%;">Generate Invoice</button>' +
       '    </div>' +
       '  </div>' +
       '</div>' +
       (!posState.mobileShowCart && posState.cart.length
-        ? '<div class="mobile-cart-bar"><div><strong>' + posState.cart.length + ' Items</strong> &bull; <span class="num">' + global.MLCStore.formatINRCompact(totals.grandTotal) + '</span></div><button type="button" id="mobile-review-bill-btn" class="btn btn-primary btn-sm">Review Bill →</button></div>'
+        ? '<div class="mobile-cart-bar"><div><strong>' + posState.cart.length + ' Items</strong> &bull; <span id="mobile-cart-bar-total" class="num">' + global.MLCStore.formatINRCompact(totals.grandTotal) + '</span></div><button type="button" id="mobile-review-bill-btn" class="btn btn-primary btn-sm">Review Bill →</button></div>'
         : '')
     );
   }
@@ -382,23 +396,56 @@
 
   function bindEvents(section, rerender) {
     if (section === 'pos') {
+      function updatePosSummaryLive() {
+        var totals = calcPosTotals();
+        var subEl = document.getElementById('pos-sum-sub');
+        var grandEl = document.getElementById('pos-sum-grand');
+        var paidEl = document.getElementById('pos-sum-paid');
+        var balEl = document.getElementById('pos-sum-bal');
+        var mobTotal = document.getElementById('mobile-cart-bar-total');
+        if (subEl) subEl.textContent = global.MLCStore.formatINR(totals.subtotal);
+        if (grandEl) grandEl.textContent = global.MLCStore.formatINR(totals.grandTotal);
+        if (paidEl) paidEl.textContent = 'Paid: ' + global.MLCStore.formatINR(totals.paid);
+        if (balEl) balEl.textContent = 'Balance: ' + global.MLCStore.formatINR(totals.balance);
+        if (mobTotal) mobTotal.textContent = global.MLCStore.formatINRCompact(totals.grandTotal);
+      }
+
+      function bindPosAddButtons() {
+        document.querySelectorAll('[data-pos-add]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var pid = btn.getAttribute('data-pos-add');
+            var st = global.MLCStore.getState();
+            var p = st.products.find(function (x) { return x.id === pid; });
+            if (!p) return;
+            var existing = posState.cart.find(function (c) { return c.productId === pid; });
+            var nextQty = existing ? existing.qty + 1 : 1;
+            if (!st.settings.allowNegativeStock && nextQty > Number(p.stock)) {
+              global.MLCApp.toast('Only ' + p.stock + ' units available in stock for ' + p.name + '.', 'warning');
+              return;
+            }
+            if (existing) existing.qty += 1;
+            else posState.cart.push({ productId: p.id, code: p.code, name: p.name, qty: 1, unitPrice: p.sellingPrice, discount: p.discount || 0 });
+            global.MLCApp.toast(p.name + ' added to bill.', 'success');
+            rerender();
+          });
+        });
+      }
+
       var sEl = document.getElementById('pos-search');
-      if (sEl) sEl.addEventListener('input', function () { posState.search = sEl.value; rerender(); });
+      if (sEl) {
+        sEl.addEventListener('input', function () {
+          posState.search = sEl.value;
+          var grid = document.getElementById('pos-product-grid');
+          if (!grid) { rerender(); return; }
+          var st = global.MLCStore.getState();
+          grid.innerHTML = renderPosGridCardsHtml(getFilteredPosProducts(), st.settings.allowNegativeStock);
+          bindPosAddButtons();
+        });
+      }
       document.querySelectorAll('[data-pos-cat]').forEach(function (btn) {
         btn.addEventListener('click', function () { posState.categoryId = btn.getAttribute('data-pos-cat'); rerender(); });
       });
-      document.querySelectorAll('[data-pos-add]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var pid = btn.getAttribute('data-pos-add');
-          var p = global.MLCStore.getState().products.find(function (x) { return x.id === pid; });
-          if (!p) return;
-          var existing = posState.cart.find(function (c) { return c.productId === pid; });
-          if (existing) existing.qty += 1;
-          else posState.cart.push({ productId: p.id, code: p.code, name: p.name, qty: 1, unitPrice: p.sellingPrice, discount: p.discount || 0 });
-          global.MLCApp.toast(p.name + ' added to bill.', 'success');
-          rerender();
-        });
-      });
+      bindPosAddButtons();
       var clearBtn = document.getElementById('pos-clear-btn');
       if (clearBtn) clearBtn.addEventListener('click', function () {
         posState.cart = [];
@@ -423,13 +470,18 @@
       if (newCustBtn) {
         newCustBtn.addEventListener('click', function () {
           global.MLCApp.openModal('Quick Register Customer',
-            '<form id="pos-quick-cust-form"><div class="form-grid"><div class="form-group"><label class="form-label">Name *</label><input class="input" name="name" required/></div><div class="form-group"><label class="form-label">Mobile *</label><input class="input" name="mobile" required/></div><div class="form-group full"><label class="form-label">Address</label><input class="input" name="address"/></div></div><div style="margin-top:12px;"><button type="submit" class="btn btn-primary">Save &amp; Select</button></div></form>'
+            '<form id="pos-quick-cust-form"><div class="form-grid"><div class="form-group"><label class="form-label">Name *</label><input class="input" name="name" required/></div><div class="form-group"><label class="form-label">Mobile (10 digits) *</label><input class="input" type="tel" inputmode="numeric" maxlength="10" name="mobile" required/></div><div class="form-group full"><label class="form-label">Address</label><input class="input" name="address"/></div></div><div style="margin-top:12px;"><button type="submit" class="btn btn-primary">Save &amp; Select</button></div></form>'
           );
           document.getElementById('pos-quick-cust-form').addEventListener('submit', function (e) {
             e.preventDefault();
             var fd = new FormData(e.target);
             var st = global.MLCStore.getState();
-            var mob = String(fd.get('mobile')).trim();
+            var cname = global.MLCStore.cleanText(fd.get('name'));
+            var mob = global.MLCStore.cleanDigits(fd.get('mobile'), 10);
+            if (!cname || mob.length !== 10) {
+              global.MLCApp.toast('Enter Customer Name and a valid 10-digit mobile number.', 'danger');
+              return;
+            }
             var dup = st.customers.find(function (c) { return c.mobile === mob; });
             if (dup) {
               posState.customerId = dup.id;
@@ -440,8 +492,8 @@
             }
             var nc = {
               id: global.MLCStore.nextId('customer', st.settings.customerPrefix),
-              name: String(fd.get('name')).trim(),
-              mobile: mob, whatsapp: mob, email: '', address: String(fd.get('address') || ''), city: '', state: '', pin: '',
+              name: cname,
+              mobile: mob, whatsapp: mob, email: '', address: global.MLCStore.cleanText(fd.get('address')), city: '', state: '', pin: '',
               createdAt: global.MLCStore.todayISO(), active: true, notes: ''
             };
             st.customers.unshift(nc);
@@ -462,23 +514,53 @@
         });
       });
       document.querySelectorAll('[data-cart-qty]').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          var idx = Number(inp.getAttribute('data-cart-qty'));
+          posState.cart[idx].qty = Math.max(1, Math.floor(Number(inp.value) || 1));
+          updatePosSummaryLive();
+        });
         inp.addEventListener('change', function () {
           var idx = Number(inp.getAttribute('data-cart-qty'));
-          posState.cart[idx].qty = Math.max(1, Number(inp.value) || 1);
+          var st = global.MLCStore.getState();
+          var ci = posState.cart[idx];
+          var prod = st.products.find(function (p) { return p.id === ci.productId; });
+          var q = Math.max(1, Math.floor(Number(inp.value) || 1));
+          if (prod && !st.settings.allowNegativeStock && q > Number(prod.stock)) {
+            q = Math.max(1, Number(prod.stock));
+            global.MLCApp.toast('Stock limit reached (' + prod.stock + ' available).', 'warning');
+          }
+          ci.qty = q;
           rerender();
         });
       });
       document.querySelectorAll('[data-cart-price]').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          var idx = Number(inp.getAttribute('data-cart-price'));
+          posState.cart[idx].unitPrice = global.MLCStore.safeNonNegMoney(inp.value);
+          updatePosSummaryLive();
+        });
         inp.addEventListener('change', function () {
           var idx = Number(inp.getAttribute('data-cart-price'));
-          posState.cart[idx].unitPrice = Math.max(0, global.MLCStore.roundMoney(inp.value));
+          posState.cart[idx].unitPrice = global.MLCStore.safeNonNegMoney(inp.value);
           rerender();
         });
       });
       document.querySelectorAll('[data-cart-disc]').forEach(function (inp) {
+        inp.addEventListener('input', function () {
+          var idx = Number(inp.getAttribute('data-cart-disc'));
+          var maxDisc = Number(posState.cart[idx].unitPrice) || 0;
+          posState.cart[idx].discount = Math.min(maxDisc, global.MLCStore.safeNonNegMoney(inp.value));
+          updatePosSummaryLive();
+        });
         inp.addEventListener('change', function () {
           var idx = Number(inp.getAttribute('data-cart-disc'));
-          posState.cart[idx].discount = Math.max(0, global.MLCStore.roundMoney(inp.value));
+          var maxDisc = Number(posState.cart[idx].unitPrice) || 0;
+          var d = global.MLCStore.safeNonNegMoney(inp.value);
+          if (d > maxDisc) {
+            d = maxDisc;
+            global.MLCApp.toast('Per-unit discount capped at unit rate.', 'warning');
+          }
+          posState.cart[idx].discount = d;
           rerender();
         });
       });
@@ -486,12 +568,14 @@
       ['pos-bill-disc', 'pos-extra', 'pos-labour'].forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;
-        el.addEventListener('change', function () {
-          if (id === 'pos-bill-disc') posState.billDiscount = Math.max(0, Number(el.value) || 0);
-          if (id === 'pos-extra') posState.extraCharges = Math.max(0, Number(el.value) || 0);
-          if (id === 'pos-labour') posState.labourCharges = Math.max(0, Number(el.value) || 0);
-          rerender();
-        });
+        function syncField() {
+          var val = global.MLCStore.safeNonNegMoney(el.value);
+          if (id === 'pos-bill-disc') posState.billDiscount = val;
+          if (id === 'pos-extra') posState.extraCharges = val;
+          if (id === 'pos-labour') posState.labourCharges = val;
+        }
+        el.addEventListener('input', function () { syncField(); updatePosSummaryLive(); });
+        el.addEventListener('change', function () { syncField(); rerender(); });
       });
 
       var pm = document.getElementById('pos-pay-method');
@@ -503,13 +587,20 @@
         if (posState.paymentMode === 'Partial') posState.paidAmount = Math.round(calcPosTotals().grandTotal / 2);
         rerender();
       });
-      if (pamt) pamt.addEventListener('change', function () { posState.paidAmount = Number(pamt.value) || 0; rerender(); });
+      if (pamt) {
+        pamt.addEventListener('input', function () { posState.paidAmount = global.MLCStore.safeNonNegMoney(pamt.value); updatePosSummaryLive(); });
+        pamt.addEventListener('change', function () { posState.paidAmount = global.MLCStore.safeNonNegMoney(pamt.value); rerender(); });
+      }
 
       var genBtn = document.getElementById('pos-generate-btn');
       if (genBtn) {
         genBtn.addEventListener('click', function () {
           if (!posState.cart.length) {
             global.MLCApp.toast('Add at least one product to the cart.', 'warning');
+            return;
+          }
+          if (posState.customerId === 'walkin' && posState.walkinMobile && posState.walkinMobile.length !== 10) {
+            global.MLCApp.toast('Walk-in mobile number must be 10 digits (or leave blank).', 'danger');
             return;
           }
           var st = global.MLCStore.getState();
@@ -523,6 +614,12 @@
             }
           }
           var totals = calcPosTotals();
+          if (posState.paymentMode === 'Partial' && (totals.paid <= 0 || totals.paid >= totals.grandTotal)) {
+            if (totals.grandTotal > 0) {
+              global.MLCApp.toast('For Partial payment, Paid Amount must be greater than ₹0 and less than Grand Total.', 'warning');
+              return;
+            }
+          }
           var invId = global.MLCStore.nextId('invoice', st.settings.invoicePrefix);
           var cust = posState.customerId === 'walkin' ? null : st.customers.find(function (c) { return c.id === posState.customerId; });
           var custName = cust ? cust.name : (posState.walkinName || 'Walk-in Customer');
@@ -592,12 +689,14 @@
           var inv = st.invoices.find(function (i) { return i.id === invId; });
           if (!inv || inv.status === 'Cancelled') return;
           inv.status = 'Cancelled';
+          inv.paidAmount = 0;
           inv.balance = 0;
+          global.MLCStore.voidInvoicePayments(inv.id, 'Invoice cancelled');
           inv.items.forEach(function (it) {
             global.MLCStore.adjustStock(it.productId, it.qty, 'Sale Cancelled', inv.id, 'Cancelled invoice restock');
           });
           global.MLCStore.saveState();
-          global.MLCApp.toast(inv.id + ' cancelled & stock restored.', 'info');
+          global.MLCApp.toast(inv.id + ' cancelled, payments voided & stock restored.', 'info');
           rerender();
         });
       });
@@ -611,12 +710,25 @@
           if (!inv || inv.status !== 'Active' || !inv.items[idx]) return;
           var removed = inv.items.splice(idx, 1)[0];
           global.MLCStore.adjustStock(removed.productId, removed.qty, 'Invoice Item Returned/Removed', inv.id, 'Removed from invoice & restored to stock');
+          st.salesReturns.unshift({
+            id: global.MLCStore.nextId('salesReturn', 'RET-'),
+            invoiceId: inv.id,
+            date: global.MLCStore.todayISO(),
+            productId: removed.productId,
+            productName: removed.name,
+            qty: removed.qty,
+            condition: 'Resalable',
+            refundAmount: global.MLCStore.roundMoney(removed.total),
+            reason: 'Returned from invoice preview'
+          });
 
           if (!inv.items.length) {
             inv.status = 'Cancelled';
             inv.subtotal = 0;
             inv.grandTotal = 0;
+            inv.paidAmount = 0;
             inv.balance = 0;
+            global.MLCStore.voidInvoicePayments(inv.id, 'All items returned');
           } else {
             inv.subtotal = global.MLCStore.roundMoney(inv.items.reduce(function (s, it) { return s + Number(it.total); }, 0));
             inv.grandTotal = global.MLCStore.roundMoney(Math.max(0, inv.subtotal - Number(inv.billDiscount || 0) + Number(inv.extraCharges || 0) + Number(inv.labourCharges || 0)));
@@ -640,9 +752,16 @@
           if (!inv) return;
           var fd = new FormData(retForm);
           var item = inv.items[Number(fd.get('itemIdx'))];
-          var qty = Number(fd.get('qty')) || 1;
-          if (!item || qty > item.qty) {
-            global.MLCApp.toast('Return quantity cannot exceed billed quantity (' + (item ? item.qty : 0) + ').', 'danger');
+          var qty = Math.floor(Number(fd.get('qty')) || 0);
+          var reason = global.MLCStore.cleanText(fd.get('reason'));
+          var alreadyRet = item ? global.MLCStore.getReturnedQty(inv.id, item.productId) : 0;
+          var remaining = item ? Math.max(0, Number(item.qty) - alreadyRet) : 0;
+          if (!item || qty < 1 || qty > remaining) {
+            global.MLCApp.toast('Returnable quantity remaining for this item is ' + remaining + ' (Billed: ' + (item ? item.qty : 0) + ', Already Returned: ' + alreadyRet + ').', 'danger');
+            return;
+          }
+          if (!reason) {
+            global.MLCApp.toast('Please enter a return reason.', 'danger');
             return;
           }
           var cond = fd.get('condition');
@@ -654,8 +773,12 @@
           st.salesReturns.unshift({
             id: retId, invoiceId: inv.id, date: global.MLCStore.todayISO(),
             productId: item.productId, productName: item.name, qty: qty,
-            condition: cond, refundAmount: refund, reason: fd.get('reason')
+            condition: cond, refundAmount: refund, reason: reason
           });
+          if (inv.balance > 0) {
+            inv.balance = global.MLCStore.roundMoney(Math.max(0, inv.balance - refund));
+            inv.paymentStatus = inv.balance <= 0 ? 'Paid' : (inv.paidAmount > 0 ? 'Partially Paid' : 'Unpaid');
+          }
           global.MLCStore.saveState();
           global.MLCApp.toast('Return ' + retId + ' recorded (' + global.MLCStore.formatINRCompact(refund) + ').', 'success');
           global.location.hash = '#/admin/sales';

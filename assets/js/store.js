@@ -2,11 +2,36 @@
   'use strict';
 
   var STORAGE_KEY = 'mahalaxmi_cycles_prototype_v1';
+  var SESSION_ADMIN_KEY = 'mlc_session_admin_id';
 
   function roundMoney(n) {
     var num = Number(n);
     if (!Number.isFinite(num)) return 0;
     return Math.round((num + Number.EPSILON) * 100) / 100;
+  }
+
+  function safeNonNegMoney(n) {
+    return Math.max(0, roundMoney(n));
+  }
+
+  function cleanText(str) {
+    return String(str == null ? '' : str).trim();
+  }
+
+  function cleanDigits(str, maxLen) {
+    var digits = String(str == null ? '' : str).replace(/\D/g, '');
+    return maxLen ? digits.slice(0, maxLen) : digits;
+  }
+
+  function isValidMobile(str) {
+    return cleanDigits(str).length === 10;
+  }
+
+  function localDateISO(d) {
+    var dt = d instanceof Date ? d : new Date();
+    var m = String(dt.getMonth() + 1).padStart(2, '0');
+    var day = String(dt.getDate()).padStart(2, '0');
+    return dt.getFullYear() + '-' + m + '-' + day;
   }
 
   function formatINR(n) {
@@ -70,10 +95,7 @@
   }
 
   function todayISO() {
-    var d = new Date();
-    var m = String(d.getMonth() + 1).padStart(2, '0');
-    var day = String(d.getDate()).padStart(2, '0');
-    return d.getFullYear() + '-' + m + '-' + day;
+    return localDateISO(new Date());
   }
 
   function escapeHtml(str) {
@@ -656,6 +678,19 @@
         });
         if (migrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
       }
+      if (parsed) {
+        parsed.enquiries = Array.isArray(parsed.enquiries) ? parsed.enquiries : [];
+        parsed.salesReturns = Array.isArray(parsed.salesReturns) ? parsed.salesReturns : [];
+        parsed.stockLedger = Array.isArray(parsed.stockLedger) ? parsed.stockLedger : [];
+        parsed.settings = parsed.settings || {};
+        if (!parsed.settings.skuPrefix) parsed.settings.skuPrefix = 'SKU-';
+        if (!parsed.settings.orderPrefix) parsed.settings.orderPrefix = 'ORD-';
+        if (!parsed.settings.customerPrefix) parsed.settings.customerPrefix = 'CUST-';
+        if (parsed.session && !parsed.session.remember && parsed.session.loggedInAdminId) {
+          // Non-remembered login only lives in sessionStorage
+          parsed.session.loggedInAdminId = null;
+        }
+      }
       return parsed;
     } catch (e) {
       return createInitialState();
@@ -671,9 +706,14 @@
   }
 
   function resetDemoData() {
-    var loggedId = state.session.loggedInAdminId;
+    var active = getActiveAdmin();
+    var remember = !!(state.session && state.session.remember);
     state = createInitialState();
-    state.session.loggedInAdminId = loggedId;
+    if (active) {
+      state.session.remember = remember;
+      if (remember) state.session.loggedInAdminId = active.id;
+      else try { sessionStorage.setItem(SESSION_ADMIN_KEY, active.id); } catch (e) {}
+    }
     saveState();
   }
 
@@ -685,8 +725,12 @@
   }
 
   function getActiveAdmin() {
-    if (!state.session || !state.session.loggedInAdminId) return null;
-    return state.admins.find(function (a) { return a.id === state.session.loggedInAdminId; }) || null;
+    var id = state.session && state.session.loggedInAdminId;
+    if (!id) {
+      try { id = sessionStorage.getItem(SESSION_ADMIN_KEY); } catch (e) { id = null; }
+    }
+    if (!id) return null;
+    return state.admins.find(function (a) { return a.id === id; }) || null;
   }
 
   function loginAdmin(username, password, remember) {
@@ -696,22 +740,37 @@
       return a.usernames.some(function (alias) { return alias.toLowerCase() === u; }) && a.password === p;
     });
     if (!found) return null;
-    state.session.loggedInAdminId = found.id;
     state.session.remember = !!remember;
+    if (state.session.remember) {
+      state.session.loggedInAdminId = found.id;
+      try { sessionStorage.removeItem(SESSION_ADMIN_KEY); } catch (e) {}
+    } else {
+      state.session.loggedInAdminId = null;
+      try { sessionStorage.setItem(SESSION_ADMIN_KEY, found.id); } catch (e) {}
+    }
     saveState();
     return found;
   }
 
   function logoutAdmin() {
     state.session.loggedInAdminId = null;
+    state.session.remember = false;
+    try { sessionStorage.removeItem(SESSION_ADMIN_KEY); } catch (e) {}
     saveState();
   }
 
   function adjustStock(productId, delta, type, ref, remarks) {
     var prod = state.products.find(function (p) { return p.id === productId; });
     if (!prod) return { ok: false, error: 'Product not found' };
-    var prevQty = Number(prod.stock) || 0;
-    var nextQty = prevQty + Number(delta);
+    var numDelta = Number(delta);
+    if (!Number.isFinite(numDelta)) {
+      return { ok: false, error: 'Invalid stock adjustment quantity' };
+    }
+    if (numDelta === 0) {
+      return { ok: true, product: prod };
+    }
+    var prevQty = Number.isFinite(Number(prod.stock)) ? Number(prod.stock) : 0;
+    var nextQty = roundMoney(prevQty + numDelta);
     if (nextQty < 0 && !state.settings.allowNegativeStock) {
       return { ok: false, error: 'Insufficient stock for ' + prod.name + ' (Available: ' + prevQty + ')' };
     }
@@ -727,7 +786,7 @@
       productName: prod.name,
       type: type,
       prevQty: prevQty,
-      delta: Number(delta),
+      delta: numDelta,
       newQty: nextQty,
       ref: ref || '-',
       user: admin ? admin.name : 'Admin',
@@ -735,6 +794,21 @@
     });
     saveState();
     return { ok: true, product: prod };
+  }
+
+  function getReturnedQty(invoiceId, productId) {
+    return (state.salesReturns || []).reduce(function (sum, sr) {
+      return (sr.invoiceId === invoiceId && sr.productId === productId) ? sum + Number(sr.qty || 0) : sum;
+    }, 0);
+  }
+
+  function voidInvoicePayments(invoiceId, reasonNote) {
+    (state.payments || []).forEach(function (p) {
+      if (p.targetType === 'Invoice' && p.targetId === invoiceId && p.status !== 'Voided') {
+        p.status = 'Voided';
+        p.notes = (p.notes ? p.notes + ' · ' : '') + (reasonNote || 'Voided on invoice cancellation');
+      }
+    });
   }
 
   function getCategoryName(catId) {
@@ -768,6 +842,11 @@
     resetDemoData: resetDemoData,
     nextId: nextId,
     roundMoney: roundMoney,
+    safeNonNegMoney: safeNonNegMoney,
+    cleanText: cleanText,
+    cleanDigits: cleanDigits,
+    isValidMobile: isValidMobile,
+    localDateISO: localDateISO,
     formatINR: formatINR,
     formatINRCompact: formatINRCompact,
     amountInWords: amountInWords,
@@ -778,6 +857,8 @@
     loginAdmin: loginAdmin,
     logoutAdmin: logoutAdmin,
     adjustStock: adjustStock,
+    getReturnedQty: getReturnedQty,
+    voidInvoicePayments: voidInvoicePayments,
     getCategoryName: getCategoryName,
     getSubcategoryName: getSubcategoryName,
     getPublicProducts: getPublicProducts,

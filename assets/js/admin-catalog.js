@@ -7,16 +7,50 @@
   var invTab = 'all';
   var invPage = 1;
   var ledgerPage = 1;
+  var supOrdSearch = '';
+  var supOrdStatus = 'All';
+  var supOrdPage = 1;
 
-  function renderProductsList() {
+  function getFilteredProductsList() {
     var st = global.MLCStore.getState();
-    var esc = global.MLCStore.escapeHtml;
-    var list = st.products.filter(function (p) {
-      var q = prodSearch.trim().toLowerCase();
+    var q = prodSearch.trim().toLowerCase();
+    return st.products.filter(function (p) {
       if (q && p.name.toLowerCase().indexOf(q) === -1 && p.code.toLowerCase().indexOf(q) === -1 && p.brand.toLowerCase().indexOf(q) === -1) return false;
       if (prodCatFilter !== 'all' && p.categoryId !== prodCatFilter) return false;
       return true;
     });
+  }
+
+  function renderProdRowsHtml(slice) {
+    var esc = global.MLCStore.escapeHtml;
+    if (!slice.length) {
+      return '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px;">No matching products found.</td></tr>';
+    }
+    return slice.map(function (p) {
+      var stockCls = p.stock <= 0 ? 'badge-danger' : (p.stock <= p.minStock ? 'badge-warning' : 'badge-success');
+      var shownPublic = p.active && p.arrived && p.stock > 0;
+      return (
+        '<tr>' +
+        '  <td data-label="SKU"><strong>' + esc(p.code) + '</strong></td>' +
+        '  <td data-label="Product"><strong>' + esc(p.name) + '</strong><div class="muted" style="font-size:12px;">' + esc(p.brand) + '</div></td>' +
+        '  <td data-label="Category">' + esc(global.MLCStore.getCategoryName(p.categoryId)) + '</td>' +
+        '  <td data-label="Sell Price" class="num">' + global.MLCStore.formatINRCompact(p.sellingPrice) + '</td>' +
+        '  <td data-label="Stock"><span class="badge ' + stockCls + '">' + p.stock + ' ' + esc(p.unit) + '</span></td>' +
+        '  <td data-label="Public Web">' + (shownPublic ? '<span class="badge badge-success">Visible</span>' : '<span class="badge badge-neutral">Hidden</span>') + '</td>' +
+        '  <td data-label="Status"><span class="badge ' + (p.active ? 'badge-info' : 'badge-danger') + '">' + (p.active ? 'Active' : 'Inactive') + '</span></td>' +
+        '  <td><div style="display:flex;gap:6px;justify-content:flex-end;">' +
+        '    <a href="#/admin/product-edit/' + encodeURIComponent(p.id) + '" class="btn btn-outline btn-sm">Edit</a>' +
+        '    <button type="button" class="btn btn-ghost btn-sm" data-toggle-prod="' + esc(p.id) + '">' + (p.active ? 'Deactivate' : 'Activate') + '</button>' +
+        '  </div></td>' +
+        '</tr>'
+      );
+    }).join('');
+  }
+
+  function renderProductsList() {
+    var st = global.MLCStore.getState();
+    var esc = global.MLCStore.escapeHtml;
+    var list = getFilteredProductsList();
     var pageSize = 8;
     var maxP = Math.max(1, Math.ceil(list.length / pageSize));
     if (prodPage > maxP) prodPage = maxP;
@@ -36,30 +70,12 @@
       '<div class="card table-wrap">' +
       '  <table class="table table-responsive-cards">' +
       '    <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Sell Price</th><th>Stock</th><th>Public Web</th><th>Status</th><th>Actions</th></tr></thead>' +
-      '    <tbody>' +
-      slice.map(function (p) {
-        var stockCls = p.stock <= 0 ? 'badge-danger' : (p.stock <= p.minStock ? 'badge-warning' : 'badge-success');
-        var shownPublic = p.active && p.arrived && p.stock > 0;
-        return (
-          '<tr>' +
-          '  <td data-label="SKU"><strong>' + esc(p.code) + '</strong></td>' +
-          '  <td data-label="Product"><strong>' + esc(p.name) + '</strong><div class="muted" style="font-size:12px;">' + esc(p.brand) + '</div></td>' +
-          '  <td data-label="Category">' + esc(global.MLCStore.getCategoryName(p.categoryId)) + '</td>' +
-          '  <td data-label="Sell Price" class="num">' + global.MLCStore.formatINRCompact(p.sellingPrice) + '</td>' +
-          '  <td data-label="Stock"><span class="badge ' + stockCls + '">' + p.stock + ' ' + esc(p.unit) + '</span></td>' +
-          '  <td data-label="Public Web">' + (shownPublic ? '<span class="badge badge-success">Visible</span>' : '<span class="badge badge-neutral">Hidden</span>') + '</td>' +
-          '  <td data-label="Status"><span class="badge ' + (p.active ? 'badge-info' : 'badge-danger') + '">' + (p.active ? 'Active' : 'Inactive') + '</span></td>' +
-          '  <td><div style="display:flex;gap:6px;justify-content:flex-end;">' +
-          '    <a href="#/admin/product-edit/' + encodeURIComponent(p.id) + '" class="btn btn-outline btn-sm">Edit</a>' +
-          '    <button type="button" class="btn btn-ghost btn-sm" data-toggle-prod="' + esc(p.id) + '">' + (p.active ? 'Deactivate' : 'Activate') + '</button>' +
-          '  </div></td>' +
-          '</tr>'
-        );
-      }).join('') +
+      '    <tbody id="adm-prod-tbody">' +
+      renderProdRowsHtml(slice) +
       '    </tbody>' +
       '  </table>' +
       '</div>' +
-      global.MLCStore.renderPagination(list.length, pageSize, prodPage, 'data-prod-page')
+      '<div id="adm-prod-pag">' + global.MLCStore.renderPagination(list.length, pageSize, prodPage, 'data-prod-page') + '</div>'
     );
   }
 
@@ -121,16 +137,19 @@
     var esc = global.MLCStore.escapeHtml;
     var sorted = st.categories.slice().sort(function (a, b) { return a.order - b.order; });
     return (
-      '<div class="page-header"><div><h1 class="page-title">Category &amp; Subcategory Management</h1><p class="page-sub">Dynamic categories without changing source code; deletion guarded if products exist</p></div>' +
+      '<div class="page-header"><div><h1 class="page-title">Category &amp; Subcategory Management</h1><p class="page-sub">Dynamic categories, display order &amp; safe deletion checks</p></div>' +
       '<div class="page-header-actions"><button type="button" id="add-cat-btn" class="btn btn-primary">+ New Main Category</button></div></div>' +
       '<div class="grid-2">' +
-      sorted.map(function (c) {
+      sorted.map(function (c, idx) {
         var prodCount = st.products.filter(function (p) { return p.categoryId === c.id; }).length;
         return (
           '<div class="card">' +
           '  <div class="card-header">' +
-          '    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><strong>' + esc(c.order + '. ' + c.name) + '</strong> <span class="badge ' + (c.active ? 'badge-success' : 'badge-danger') + '">' + (c.active ? 'Active' : 'Inactive') + '</span> <span class="badge badge-neutral">' + prodCount + ' products</span></div>' +
-          '    <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><strong>' + esc((idx + 1) + '. ' + c.name) + '</strong> <span class="badge ' + (c.active ? 'badge-success' : 'badge-danger') + '">' + (c.active ? 'Active' : 'Inactive') + '</span> <span class="badge badge-neutral">' + prodCount + ' products</span></div>' +
+          '    <div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+          '      <button type="button" class="btn btn-ghost btn-sm" data-move-cat="' + esc(c.id + '|-1') + '" ' + (idx === 0 ? 'disabled' : '') + ' title="Move Up">↑</button>' +
+          '      <button type="button" class="btn btn-ghost btn-sm" data-move-cat="' + esc(c.id + '|1') + '" ' + (idx === sorted.length - 1 ? 'disabled' : '') + ' title="Move Down">↓</button>' +
+          '      <button type="button" class="btn btn-outline btn-sm" data-edit-cat="' + esc(c.id) + '">Edit</button>' +
           '      <button type="button" class="btn btn-outline btn-sm" data-add-sub="' + esc(c.id) + '">+ Sub</button>' +
           '      <button type="button" class="btn btn-ghost btn-sm" data-toggle-cat="' + esc(c.id) + '">' + (c.active ? 'Hide' : 'Show') + '</button>' +
           '      <button type="button" class="btn btn-ghost btn-sm" data-del-cat="' + esc(c.id) + '">Delete</button>' +
@@ -273,36 +292,64 @@
     );
   }
 
-  function renderSupplierOrders() {
+  function getFilteredOrders() {
     var st = global.MLCStore.getState();
+    var q = supOrdSearch.trim().toLowerCase();
+    return st.supplierOrders.filter(function (o) {
+      if (supOrdStatus !== 'All' && o.status !== supOrdStatus) return false;
+      if (q && o.id.toLowerCase().indexOf(q) === -1 && o.supplierName.toLowerCase().indexOf(q) === -1 && String(o.supplierWhatsapp || '').indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+
+  function renderOrderRowsHtml(slice) {
     var esc = global.MLCStore.escapeHtml;
+    if (!slice.length) {
+      return '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px;">No supplier orders match your filter.</td></tr>';
+    }
+    return slice.map(function (o) {
+      var bCls = o.status === 'Received' ? 'badge-success' : (o.status === 'Ordered' ? 'badge-info' : (o.status === 'Cancelled' ? 'badge-danger' : 'badge-warning'));
+      var itemsSummary = o.items.map(function (it) { return esc(it.name) + ' × ' + it.qty; }).join('<br/>');
+      return (
+        '<tr>' +
+        '  <td data-label="Order ID"><strong>' + esc(o.id) + '</strong></td>' +
+        '  <td data-label="Date">' + esc(o.date) + '</td>' +
+        '  <td data-label="Supplier"><strong>' + esc(o.supplierName) + '</strong><div class="muted" style="font-size:12px;">WA: ' + esc(o.supplierWhatsapp) + '</div></td>' +
+        '  <td data-label="Items">' + itemsSummary + '</td>' +
+        '  <td data-label="Status"><span class="badge ' + bCls + '">' + esc(o.status) + '</span></td>' +
+        '  <td><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
+        (o.status !== 'Cancelled' ? '<button type="button" class="btn btn-whatsapp btn-sm" data-send-wa-order="' + esc(o.id) + '">Send WhatsApp</button>' : '') +
+        (o.status === 'Draft' || o.status === 'Ordered' ? '<button type="button" class="btn btn-primary btn-sm" data-recv-order="' + esc(o.id) + '">Mark Received</button><button type="button" class="btn btn-ghost btn-sm" data-cancel-order="' + esc(o.id) + '">Cancel</button>' : '') +
+        '  </div></td>' +
+        '</tr>'
+      );
+    }).join('');
+  }
+
+  function renderSupplierOrders() {
+    var esc = global.MLCStore.escapeHtml;
+    var list = getFilteredOrders();
+    var pageSize = 8;
+    var maxP = Math.max(1, Math.ceil(list.length / pageSize));
+    if (supOrdPage > maxP) supOrdPage = maxP;
+    var slice = list.slice((supOrdPage - 1) * pageSize, supOrdPage * pageSize);
+
     return (
       '<div class="page-header"><div><h1 class="page-title">Supplier Orders (WhatsApp)</h1><p class="page-sub">Add Supplier Name &amp; WhatsApp, choose products &amp; qty, send via WhatsApp, and mark Received to update stock &amp; Public Website</p></div>' +
       '<div class="page-header-actions"><a href="#/admin/order-new" class="btn btn-whatsapp">+ Create Supplier Order</a></div></div>' +
+      '<div class="card" style="padding:12px;margin-bottom:12px;"><input id="ord-search-inp" class="input" placeholder="Search order ID, supplier name or WhatsApp..." value="' + esc(supOrdSearch) + '"/></div>' +
+      '<div class="tabs-bar-wrap"><button type="button" class="tabs-scroll-btn" data-tabs-scroll="-1" aria-label="Previous statuses">‹</button><div class="tabs" style="border:none;padding-bottom:4px;">' +
+      ['All', 'Draft', 'Ordered', 'Received', 'Cancelled'].map(function (stOpt) {
+        return '<button type="button" class="tab-btn ' + (supOrdStatus === stOpt ? 'active' : '') + '" data-ord-status="' + stOpt + '">' + stOpt + '</button>';
+      }).join('') +
+      '</div><button type="button" class="tabs-scroll-btn" data-tabs-scroll="1" aria-label="More statuses">›</button></div>' +
       '<div class="card table-wrap">' +
       '  <table class="table table-responsive-cards">' +
       '    <thead><tr><th>Order ID</th><th>Date</th><th>Supplier &amp; WhatsApp</th><th>Products &amp; Qty</th><th>Status</th><th>Actions</th></tr></thead>' +
-      '    <tbody>' +
-      st.supplierOrders.map(function (o) {
-        var bCls = o.status === 'Received' ? 'badge-success' : (o.status === 'Ordered' ? 'badge-info' : (o.status === 'Cancelled' ? 'badge-danger' : 'badge-warning'));
-        var itemsSummary = o.items.map(function (it) { return esc(it.name) + ' × ' + it.qty; }).join('<br/>');
-        return (
-          '<tr>' +
-          '  <td data-label="Order ID"><strong>' + esc(o.id) + '</strong></td>' +
-          '  <td data-label="Date">' + esc(o.date) + '</td>' +
-          '  <td data-label="Supplier"><strong>' + esc(o.supplierName) + '</strong><div class="muted" style="font-size:12px;">WA: ' + esc(o.supplierWhatsapp) + '</div></td>' +
-          '  <td data-label="Items">' + itemsSummary + '</td>' +
-          '  <td data-label="Status"><span class="badge ' + bCls + '">' + esc(o.status) + '</span></td>' +
-          '  <td><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
-          '    <button type="button" class="btn btn-whatsapp btn-sm" data-send-wa-order="' + esc(o.id) + '">Send WhatsApp</button>' +
-          (o.status !== 'Received' ? '<button type="button" class="btn btn-primary btn-sm" data-recv-order="' + esc(o.id) + '">Mark Received</button>' : '') +
-          '  </div></td>' +
-          '</tr>'
-        );
-      }).join('') +
-      '    </tbody>' +
+      '    <tbody id="adm-ord-tbody">' + renderOrderRowsHtml(slice) + '</tbody>' +
       '  </table>' +
-      '</div>'
+      '</div>' +
+      '<div id="adm-ord-pag">' + global.MLCStore.renderPagination(list.length, pageSize, supOrdPage, 'data-ord-page') + '</div>'
     );
   }
 
@@ -324,7 +371,7 @@
         : '') +
       '    <div class="form-grid" style="margin-bottom:16px;">' +
       '      <div class="form-group"><label class="form-label">Supplier Name *</label><input id="ord-sup-name" class="input" name="supplierName" required placeholder="e.g. Patel Cycle Distributors"/></div>' +
-      '      <div class="form-group"><label class="form-label">Supplier WhatsApp Number *</label><input id="ord-sup-wa" class="input" name="supplierWhatsapp" required placeholder="10-digit WhatsApp number"/></div>' +
+      '      <div class="form-group"><label class="form-label">Supplier WhatsApp Number *</label><input id="ord-sup-wa" class="input" type="tel" inputmode="numeric" maxlength="10" name="supplierWhatsapp" required placeholder="10-digit WhatsApp number"/></div>' +
       '      <div class="form-group full"><label class="form-label">Order Notes</label><input class="input" name="notes" placeholder="Urgent delivery / transport note"/></div>' +
       '    </div>' +
       '    <h3 style="margin:0 0 10px;">Products &amp; Quantities</h3>' +
@@ -382,25 +429,48 @@
 
   function bindEvents(section, rerender) {
     if (section === 'products') {
+      function bindProdRowToggles() {
+        document.querySelectorAll('[data-toggle-prod]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-toggle-prod');
+            var p = global.MLCStore.getState().products.find(function (x) { return x.id === id; });
+            if (p) {
+              p.active = !p.active;
+              global.MLCStore.saveState();
+              global.MLCApp.toast('Product ' + (p.active ? 'activated' : 'deactivated') + '.', 'info');
+              refreshProductsTable();
+            }
+          });
+        });
+      }
+      function bindProdPageBtns() {
+        document.querySelectorAll('[data-prod-page]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            prodPage = Number(btn.getAttribute('data-prod-page')) || 1;
+            refreshProductsTable();
+          });
+        });
+      }
+      function refreshProductsTable() {
+        var tbody = document.getElementById('adm-prod-tbody');
+        var pag = document.getElementById('adm-prod-pag');
+        if (!tbody || !pag) { rerender(); return; }
+        var list = getFilteredProductsList();
+        var pageSize = 8;
+        var maxP = Math.max(1, Math.ceil(list.length / pageSize));
+        if (prodPage > maxP) prodPage = maxP;
+        var slice = list.slice((prodPage - 1) * pageSize, prodPage * pageSize);
+        tbody.innerHTML = renderProdRowsHtml(slice);
+        pag.innerHTML = global.MLCStore.renderPagination(list.length, pageSize, prodPage, 'data-prod-page');
+        bindProdRowToggles();
+        bindProdPageBtns();
+      }
       var sEl = document.getElementById('adm-prod-search');
       var cEl = document.getElementById('adm-prod-cat');
-      if (sEl) sEl.addEventListener('input', function () { prodSearch = sEl.value; prodPage = 1; rerender(); });
-      if (cEl) cEl.addEventListener('change', function () { prodCatFilter = cEl.value; prodPage = 1; rerender(); });
-      document.querySelectorAll('[data-prod-page]').forEach(function (btn) {
-        btn.addEventListener('click', function () { prodPage = Number(btn.getAttribute('data-prod-page')) || 1; rerender(); });
-      });
-      document.querySelectorAll('[data-toggle-prod]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var id = btn.getAttribute('data-toggle-prod');
-          var p = global.MLCStore.getState().products.find(function (x) { return x.id === id; });
-          if (p) {
-            p.active = !p.active;
-            global.MLCStore.saveState();
-            global.MLCApp.toast('Product ' + (p.active ? 'activated' : 'deactivated') + '.', 'info');
-            rerender();
-          }
-        });
-      });
+      if (sEl) sEl.addEventListener('input', function () { prodSearch = sEl.value; prodPage = 1; refreshProductsTable(); });
+      if (cEl) cEl.addEventListener('change', function () { prodCatFilter = cEl.value; prodPage = 1; refreshProductsTable(); });
+      bindProdPageBtns();
+      bindProdRowToggles();
     }
 
     if (section === 'product-form') {
@@ -420,30 +490,52 @@
         pForm.addEventListener('submit', function (e) {
           e.preventDefault();
           var st = global.MLCStore.getState();
+          var cleanText = global.MLCStore.cleanText;
           var fd = new FormData(pForm);
           var editId = pForm.getAttribute('data-edit-id');
-          var code = String(fd.get('code')).trim();
+          var name = cleanText(fd.get('name'));
+          var code = cleanText(fd.get('code'));
+          var brand = cleanText(fd.get('brand'));
+          if (!name || !code || !brand) {
+            global.MLCApp.toast('Product Name, Code/SKU, and Brand cannot be blank.', 'danger');
+            return;
+          }
           var dup = st.products.find(function (x) { return x.code.toLowerCase() === code.toLowerCase() && x.id !== editId; });
           if (dup) {
             global.MLCApp.toast('Product code ' + code + ' already exists! Codes must be unique.', 'danger');
             return;
           }
+          var supplierPrice = global.MLCStore.roundMoney(fd.get('supplierPrice'));
+          var minSellingPrice = global.MLCStore.roundMoney(fd.get('minSellingPrice'));
+          var sellingPrice = global.MLCStore.roundMoney(fd.get('sellingPrice'));
+          if (supplierPrice < 0 || minSellingPrice < 0 || sellingPrice < 0) {
+            global.MLCApp.toast('Prices cannot be negative.', 'danger');
+            return;
+          }
+          if (minSellingPrice < supplierPrice) {
+            global.MLCApp.toast('Min Selling Price cannot be less than Supplier Price.', 'warning');
+            return;
+          }
+          if (sellingPrice < minSellingPrice) {
+            global.MLCApp.toast('Listed Selling Price cannot be less than Min Selling Price.', 'warning');
+            return;
+          }
           var payload = {
-            name: String(fd.get('name')).trim(),
+            name: name,
             code: code,
-            barcode: String(fd.get('barcode') || '').trim(),
-            brand: String(fd.get('brand')).trim(),
+            barcode: cleanText(fd.get('barcode')),
+            brand: brand,
             categoryId: fd.get('categoryId'),
             subcategoryId: fd.get('subcategoryId'),
-            supplierPrice: global.MLCStore.roundMoney(fd.get('supplierPrice')),
-            minSellingPrice: global.MLCStore.roundMoney(fd.get('minSellingPrice')),
-            sellingPrice: global.MLCStore.roundMoney(fd.get('sellingPrice')),
+            supplierPrice: supplierPrice,
+            minSellingPrice: minSellingPrice,
+            sellingPrice: sellingPrice,
             unit: fd.get('unit'),
-            minStock: Number(fd.get('minStock')) || 0,
+            minStock: Math.max(0, Math.floor(Number(fd.get('minStock')) || 0)),
             artType: fd.get('artType'),
             arrived: !!fd.get('arrived'),
-            specs: String(fd.get('specs') || '').trim(),
-            description: String(fd.get('description') || '').trim()
+            specs: cleanText(fd.get('specs')),
+            description: cleanText(fd.get('description'))
           };
           if (editId) {
             var existing = st.products.find(function (x) { return x.id === editId; });
@@ -451,7 +543,7 @@
             global.MLCStore.saveState();
             global.MLCApp.toast('Product updated.', 'success');
           } else {
-            var opening = Number(fd.get('stock')) || 0;
+            var opening = Math.max(0, Number(fd.get('stock')) || 0);
             var newId = 'PRD-' + (st.sequences.product + 1);
             st.sequences.product += 1;
             st.products.unshift(Object.assign({ id: newId, discount: 0, stock: 0, active: true, notes: '' }, payload));
@@ -476,11 +568,13 @@
           document.getElementById('new-cat-form').addEventListener('submit', function (e) {
             e.preventDefault();
             var fd = new FormData(e.target);
+            var cname = global.MLCStore.cleanText(fd.get('name'));
+            if (!cname) { global.MLCApp.toast('Category name cannot be blank.', 'danger'); return; }
             var st = global.MLCStore.getState();
             st.categories.push({
               id: 'cat-' + Date.now(),
-              name: fd.get('name'),
-              description: fd.get('description'),
+              name: cname,
+              description: global.MLCStore.cleanText(fd.get('description')),
               order: st.categories.length + 1,
               active: true,
               artType: 'spare',
@@ -493,6 +587,47 @@
           });
         });
       }
+      document.querySelectorAll('[data-move-cat]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var parts = btn.getAttribute('data-move-cat').split('|');
+          var cid = parts[0];
+          var dir = Number(parts[1]);
+          var st = global.MLCStore.getState();
+          var sorted = st.categories.slice().sort(function (a, b) { return a.order - b.order; });
+          var idx = sorted.findIndex(function (c) { return c.id === cid; });
+          var swapIdx = idx + dir;
+          if (idx < 0 || swapIdx < 0 || swapIdx >= sorted.length) return;
+          var tmp = sorted[idx];
+          sorted[idx] = sorted[swapIdx];
+          sorted[swapIdx] = tmp;
+          sorted.forEach(function (c, i) { c.order = i + 1; });
+          global.MLCStore.saveState();
+          rerender();
+        });
+      });
+      document.querySelectorAll('[data-edit-cat]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var cid = btn.getAttribute('data-edit-cat');
+          var cat = global.MLCStore.getState().categories.find(function (c) { return c.id === cid; });
+          if (!cat) return;
+          var esc = global.MLCStore.escapeHtml;
+          global.MLCApp.openModal('Edit Category',
+            '<form id="edit-cat-form"><div class="form-group" style="margin-bottom:10px;"><label class="form-label">Category Name *</label><input class="input" name="name" required value="' + esc(cat.name) + '"/></div><div class="form-group" style="margin-bottom:12px;"><label class="form-label">Description</label><input class="input" name="description" value="' + esc(cat.description || '') + '"/></div><button type="submit" class="btn btn-primary">Save Changes</button></form>'
+          );
+          document.getElementById('edit-cat-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var fd = new FormData(e.target);
+            var cname = global.MLCStore.cleanText(fd.get('name'));
+            if (!cname) { global.MLCApp.toast('Category name cannot be blank.', 'danger'); return; }
+            cat.name = cname;
+            cat.description = global.MLCStore.cleanText(fd.get('description'));
+            global.MLCStore.saveState();
+            global.MLCApp.closeModal();
+            global.MLCApp.toast('Category updated.', 'success');
+            rerender();
+          });
+        });
+      });
       document.querySelectorAll('[data-add-sub]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var cid = btn.getAttribute('data-add-sub');
@@ -501,9 +636,11 @@
           );
           document.getElementById('new-sub-form').addEventListener('submit', function (e) {
             e.preventDefault();
+            var subName = global.MLCStore.cleanText(new FormData(e.target).get('name'));
+            if (!subName) { global.MLCApp.toast('Subcategory name cannot be blank.', 'danger'); return; }
             var cat = global.MLCStore.getState().categories.find(function (c) { return c.id === cid; });
             if (cat) {
-              cat.subcategories.push({ id: 'sub-' + Date.now(), name: new FormData(e.target).get('name'), active: true });
+              cat.subcategories.push({ id: 'sub-' + Date.now(), name: subName, active: true });
               global.MLCStore.saveState();
               global.MLCApp.closeModal();
               global.MLCApp.toast('Subcategory added.', 'success');
@@ -562,6 +699,14 @@
           var sup = global.MLCStore.roundMoney(row.querySelector('[data-pfield="supplierPrice"]').value);
           var minP = global.MLCStore.roundMoney(row.querySelector('[data-pfield="minSellingPrice"]').value);
           var sell = global.MLCStore.roundMoney(row.querySelector('[data-pfield="sellingPrice"]').value);
+          if (sup < 0 || minP < 0 || sell < 0) {
+            global.MLCApp.toast('Prices cannot be negative.', 'danger');
+            return;
+          }
+          if (minP < sup) {
+            global.MLCApp.toast('Min Selling Price cannot be lower than Supplier Cost.', 'warning');
+            return;
+          }
           if (sell < minP) {
             global.MLCApp.toast('Listed Price cannot be lower than Min Selling Price.', 'warning');
             return;
@@ -599,8 +744,18 @@
           document.getElementById('adj-stock-form').addEventListener('submit', function (e) {
             e.preventDefault();
             var fd = new FormData(e.target);
-            var delta = sign * Number(fd.get('qty'));
-            var res = global.MLCStore.adjustStock(pid, delta, sign > 0 ? 'Stock Increase' : 'Stock Reduction', 'MANUAL', fd.get('remarks'));
+            var rawQty = Number(fd.get('qty'));
+            var remarks = global.MLCStore.cleanText(fd.get('remarks'));
+            if (!Number.isFinite(rawQty) || rawQty <= 0) {
+              global.MLCApp.toast('Quantity must be a positive number.', 'danger');
+              return;
+            }
+            if (!remarks) {
+              global.MLCApp.toast('Please enter a reason or remark.', 'danger');
+              return;
+            }
+            var delta = sign * rawQty;
+            var res = global.MLCStore.adjustStock(pid, delta, sign > 0 ? 'Stock Increase' : 'Stock Reduction', 'MANUAL', remarks);
             if (!res.ok) {
               global.MLCApp.toast(res.error, 'danger');
               return;
@@ -614,30 +769,67 @@
     }
 
     if (section === 'orders') {
-      document.querySelectorAll('[data-send-wa-order]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var ord = global.MLCStore.getState().supplierOrders.find(function (o) { return o.id === btn.getAttribute('data-send-wa-order'); });
-          if (ord) { sendOrderWhatsApp(ord); rerender(); }
-        });
-      });
-      document.querySelectorAll('[data-recv-order]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var ord = global.MLCStore.getState().supplierOrders.find(function (o) { return o.id === btn.getAttribute('data-recv-order'); });
-          if (!ord || ord.status === 'Received') return;
-          ord.status = 'Received';
-          ord.items.forEach(function (it) {
-            global.MLCStore.adjustStock(it.productId, Number(it.qty), 'Purchase Received', ord.id, 'From ' + ord.supplierName);
-            var p = global.MLCStore.getState().products.find(function (x) { return x.id === it.productId; });
-            if (p && Number(it.unitCost) > 0) {
-              p.supplierPrice = global.MLCStore.roundMoney(it.unitCost);
-              p.arrived = true;
-            }
+      function bindOrdActions() {
+        document.querySelectorAll('[data-send-wa-order]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var ord = global.MLCStore.getState().supplierOrders.find(function (o) { return o.id === btn.getAttribute('data-send-wa-order'); });
+            if (ord) { sendOrderWhatsApp(ord); refreshOrdersTable(); }
           });
-          global.MLCStore.saveState();
-          global.MLCApp.toast(ord.id + ' marked Received! Inventory updated & items now visible on Public Website.', 'success');
-          rerender();
         });
+        document.querySelectorAll('[data-recv-order]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var ord = global.MLCStore.getState().supplierOrders.find(function (o) { return o.id === btn.getAttribute('data-recv-order'); });
+            if (!ord || ord.status === 'Received' || ord.status === 'Cancelled') return;
+            ord.status = 'Received';
+            ord.items.forEach(function (it) {
+              global.MLCStore.adjustStock(it.productId, Number(it.qty), 'Purchase Received', ord.id, 'From ' + ord.supplierName);
+              var p = global.MLCStore.getState().products.find(function (x) { return x.id === it.productId; });
+              if (p && Number(it.unitCost) > 0) {
+                p.supplierPrice = global.MLCStore.roundMoney(it.unitCost);
+                p.arrived = true;
+              }
+            });
+            global.MLCStore.saveState();
+            global.MLCApp.toast(ord.id + ' marked Received! Inventory updated & items now visible on Public Website.', 'success');
+            refreshOrdersTable();
+          });
+        });
+        document.querySelectorAll('[data-cancel-order]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var ord = global.MLCStore.getState().supplierOrders.find(function (o) { return o.id === btn.getAttribute('data-cancel-order'); });
+            if (!ord || ord.status === 'Received' || ord.status === 'Cancelled') return;
+            ord.status = 'Cancelled';
+            global.MLCStore.saveState();
+            global.MLCApp.toast(ord.id + ' cancelled.', 'info');
+            refreshOrdersTable();
+          });
+        });
+        document.querySelectorAll('[data-ord-page]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            supOrdPage = Number(btn.getAttribute('data-ord-page')) || 1;
+            refreshOrdersTable();
+          });
+        });
+      }
+      function refreshOrdersTable() {
+        var tbody = document.getElementById('adm-ord-tbody');
+        var pag = document.getElementById('adm-ord-pag');
+        if (!tbody || !pag) { rerender(); return; }
+        var list = getFilteredOrders();
+        var pageSize = 8;
+        var maxP = Math.max(1, Math.ceil(list.length / pageSize));
+        if (supOrdPage > maxP) supOrdPage = maxP;
+        var slice = list.slice((supOrdPage - 1) * pageSize, supOrdPage * pageSize);
+        tbody.innerHTML = renderOrderRowsHtml(slice);
+        pag.innerHTML = global.MLCStore.renderPagination(list.length, pageSize, supOrdPage, 'data-ord-page');
+        bindOrdActions();
+      }
+      var os = document.getElementById('ord-search-inp');
+      if (os) os.addEventListener('input', function () { supOrdSearch = os.value; supOrdPage = 1; refreshOrdersTable(); });
+      document.querySelectorAll('[data-ord-status]').forEach(function (btn) {
+        btn.addEventListener('click', function () { supOrdStatus = btn.getAttribute('data-ord-status'); supOrdPage = 1; rerender(); });
       });
+      bindOrdActions();
     }
 
     if (section === 'order-new') {
@@ -679,22 +871,31 @@
           var mode = submitter ? submitter.getAttribute('data-mode') : 'Draft';
           var st = global.MLCStore.getState();
           var fd = new FormData(ordForm);
+          var supName = global.MLCStore.cleanText(fd.get('supplierName'));
+          var supWa = global.MLCStore.cleanDigits(fd.get('supplierWhatsapp'), 10);
+          if (!supName || supWa.length !== 10) {
+            global.MLCApp.toast('Enter Supplier Name and a valid 10-digit WhatsApp number.', 'danger');
+            return;
+          }
           var items = [];
           ordWrap.querySelectorAll('[data-ord-row]').forEach(function (row) {
             var pid = row.querySelector('[name="productId"]').value;
-            var qty = Number(row.querySelector('[name="qty"]').value) || 0;
-            var unitCost = global.MLCStore.roundMoney(row.querySelector('[name="unitCost"]').value);
+            var qty = Math.floor(Number(row.querySelector('[name="qty"]').value) || 0);
+            var unitCost = global.MLCStore.safeNonNegMoney(row.querySelector('[name="unitCost"]').value);
             var p = st.products.find(function (x) { return x.id === pid; });
             if (p && qty > 0) items.push({ productId: p.id, name: p.name, qty: qty, unitCost: unitCost });
           });
-          if (!items.length) return;
+          if (!items.length) {
+            global.MLCApp.toast('Add at least one product with quantity >= 1.', 'warning');
+            return;
+          }
           var newOrd = {
             id: global.MLCStore.nextId('order', st.settings.orderPrefix),
-            supplierName: String(fd.get('supplierName')).trim(),
-            supplierWhatsapp: String(fd.get('supplierWhatsapp')).trim(),
+            supplierName: supName,
+            supplierWhatsapp: supWa,
             status: mode,
             date: global.MLCStore.todayISO(),
-            notes: String(fd.get('notes') || '').trim(),
+            notes: global.MLCStore.cleanText(fd.get('notes')),
             items: items
           };
           st.supplierOrders.unshift(newOrd);

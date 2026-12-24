@@ -205,6 +205,7 @@
 
   function closeModal() {
     closeAllSelects();
+    document.body.classList.remove('printing-modal');
     var root = document.getElementById('modal-root');
     if (!root) return;
     root.classList.add('hidden');
@@ -363,28 +364,8 @@
     }, 220);
   }
 
-  function renderSkeletonGrid(targetId, count) {
-    var target = document.getElementById(targetId);
-    if (!target) return;
-    var orig = target.innerHTML;
-    var skels = '';
-    for (var i = 0; i < (count || 4); i++) {
-      skels += '<div class="card skel-card skeleton"></div>';
-    }
-    target.innerHTML = skels;
-    setTimeout(function () {
-      var live = document.getElementById(targetId);
-      if (live) {
-        live.innerHTML = orig;
-        initScrollReveal(true);
-        if (global.MLCPublic && global.MLCPublic.bindProductCardClicks) {
-          global.MLCPublic.bindProductCardClicks();
-        }
-      }
-    }, 180);
-  }
-
   var skipNextProductReveal = false;
+  var currentRouteHead = '';
 
   function navigateBackToCatalogue() {
     skipNextProductReveal = true;
@@ -399,6 +380,7 @@
     var selStart = document.activeElement && typeof document.activeElement.selectionStart === 'number' ? document.activeElement.selectionStart : null;
     var r = parseHash();
     var p = r.parts;
+    currentRouteHead = p[0] || 'home';
     var rerender = function () { renderApp(true); };
 
     function restoreFocus() {
@@ -484,6 +466,8 @@
 
       if (sub === 'dashboard') {
         innerHtml = global.MLCAdminCore.renderDashboard();
+      } else if (sub === 'enquiries') {
+        innerHtml = global.MLCAdminCore.renderEnquiries();
       } else if (sub === 'guide') {
         innerHtml = global.MLCAdminCore.renderGuide();
       } else if (sub === 'settings') {
@@ -592,7 +576,36 @@
   }
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeAllSelects();
+    if (e.key === 'Escape') {
+      closeAllSelects();
+      return;
+    }
+    // Keyboard navigation for open .mlc-select listbox
+    var openWrap = document.querySelector('.mlc-select.is-open');
+    if (openWrap && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter')) {
+      var openMenu = getSelectMenu(openWrap);
+      if (openMenu) {
+        var opts = Array.prototype.slice.call(openMenu.querySelectorAll('.mlc-select-option'));
+        if (opts.length) {
+          var activeIdx = opts.indexOf(document.activeElement);
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            opts[Math.min(opts.length - 1, activeIdx < 0 ? 0 : activeIdx + 1)].focus();
+            return;
+          }
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            opts[Math.max(0, activeIdx <= 0 ? 0 : activeIdx - 1)].focus();
+            return;
+          }
+          if (e.key === 'Enter' && activeIdx >= 0) {
+            e.preventDefault();
+            opts[activeIdx].click();
+            return;
+          }
+        }
+      }
+    }
     if (!isPhoneInput(e.target)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var allowed = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'];
@@ -604,9 +617,16 @@
 
   document.addEventListener('input', function (e) {
     if (!isPhoneInput(e.target)) return;
-    var clean = String(e.target.value || '').replace(/\D/g, '').slice(0, 10);
-    if (e.target.value !== clean) {
+    var pos = typeof e.target.selectionStart === 'number' ? e.target.selectionStart : null;
+    var raw = String(e.target.value || '');
+    var clean = raw.replace(/\D/g, '').slice(0, 10);
+    if (raw !== clean) {
+      var removedBefore = pos !== null ? raw.slice(0, pos).replace(/\d/g, '').length : 0;
       e.target.value = clean;
+      if (pos !== null && typeof e.target.setSelectionRange === 'function') {
+        var nextPos = Math.max(0, Math.min(clean.length, pos - removedBefore));
+        try { e.target.setSelectionRange(nextPos, nextPos); } catch (err) {}
+      }
     }
   });
 
@@ -627,7 +647,9 @@
 
   global.addEventListener('hashchange', function () {
     window.scrollTo(0, 0);
-    if (parseHash().parts[0] === 'products' && !skipNextProductReveal && global.MLCPublic && global.MLCPublic.resetCatalogFilters) {
+    var nextHead = parseHash().parts[0] || 'home';
+    var returningFromDetail = currentRouteHead === 'product';
+    if (nextHead === 'products' && !skipNextProductReveal && !returningFromDetail && global.MLCPublic && global.MLCPublic.resetCatalogFilters) {
       global.MLCPublic.resetCatalogFilters();
     }
     renderApp(false);

@@ -23,12 +23,12 @@
     };
   }
 
-  function renderCustomSelect(id, name, options, selectedVal, onChangeAttr) {
+  function renderCustomSelect(id, name, options, selectedVal) {
     var esc = global.MLCStore.escapeHtml;
     var selectedOpt = options.find(function (o) { return String(o.value) === String(selectedVal); }) || options[0] || { value: '', label: 'Select' };
     return (
       '<div class="mlc-select" id="' + esc(id) + '-wrap">' +
-      '  <input type="hidden" id="' + esc(id) + '" name="' + esc(name) + '" value="' + esc(selectedOpt.value) + '" ' + (onChangeAttr || '') + '/>' +
+      '  <input type="hidden" id="' + esc(id) + '" name="' + esc(name) + '" value="' + esc(selectedOpt.value) + '"/>' +
       '  <button type="button" class="mlc-select-trigger" aria-haspopup="listbox" aria-expanded="false">' +
       '    <span class="mlc-select-label">' + esc(selectedOpt.label) + '</span>' +
       '    <svg class="mlc-select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5L10 12.5L15 7.5"/></svg>' +
@@ -155,7 +155,7 @@
     );
   }
 
-  function renderProductCard(p, noReveal, isLoopCard) {
+  function renderProductCard(p, isLoopCard) {
     var esc = global.MLCStore.escapeHtml;
     var catName = global.MLCStore.getCategoryName(p.categoryId);
     var subName = global.MLCStore.getSubcategoryName(p.categoryId, p.subcategoryId);
@@ -300,9 +300,9 @@
 
     var catLoopHtml = activeCats.concat(activeCats).map(catCardHtml).join('');
     var prodLoopItems = pubProducts.length ? pubProducts.concat(pubProducts) : [];
-    var prodLoopHtml = prodLoopItems.map(function (p) {
-      return '<div class="loop-item">' + renderProductCard(p, true, true) + '</div>';
-    }).join('');
+    var prodLoopHtml = prodLoopItems.length
+      ? prodLoopItems.map(function (p) { return '<div class="loop-item">' + renderProductCard(p, true) + '</div>'; }).join('')
+      : '<div class="card" style="padding:20px;text-align:center;width:100%;">Fresh arrivals are being stocked. Contact us on WhatsApp for latest availability!</div>';
 
     return (
       renderPublicHeader('home') +
@@ -449,7 +449,7 @@
       '      <button type="button" class="tab-btn ' + (catalogFilter.maxPrice === 'above3000' ? 'active' : '') + '" data-price="above3000">Above ₹3,000</button>' +
       '    </div>' +
       '    <div id="pub-catalog-grid" class="grid-4">' +
-      (slice.length ? slice.map(function (item) { return renderProductCard(item, true); }).join('') : '<div class="card" style="grid-column:1/-1;padding:28px;text-align:center;">No matching in-stock products found. Try clearing filters.</div>') +
+      (slice.length ? slice.map(function (item) { return renderProductCard(item, false); }).join('') : '<div class="card" style="grid-column:1/-1;padding:28px;text-align:center;">No matching in-stock products found. Try clearing filters.</div>') +
       '    </div>' +
       '    <div id="pub-catalog-pagination">' +
       global.MLCStore.renderPagination(filtered.length, pageSize, catalogFilter.page, 'data-pub-page') +
@@ -510,7 +510,7 @@
       '      </div>' +
       '    </div>' +
       (related.length
-        ? '<div style="margin-top:30px;"><h2 class="section-title" style="margin-bottom:14px;">Related Products</h2><div class="grid-4">' + related.map(renderProductCard).join('') + '</div></div>'
+        ? '<div style="margin-top:30px;"><h2 class="section-title" style="margin-bottom:14px;">Related Products</h2><div class="grid-4">' + related.map(function (item) { return renderProductCard(item, false); }).join('') + '</div></div>'
         : '') +
       '  </div>' +
       '</main>' +
@@ -741,11 +741,21 @@
         }
       }
 
+      function onResizeLoop() {
+        var newHalf = track.scrollWidth / 2;
+        if (newHalf > 10) {
+          halfWidth = newHalf;
+          offset = normalize(offset);
+        }
+      }
+
       window.addEventListener('pointermove', onMove, { passive: true });
       window.addEventListener('pointerup', onUp);
+      window.addEventListener('resize', onResizeLoop, { passive: true });
       loopCleanups.push(function () {
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('resize', onResizeLoop);
       });
 
       vp.addEventListener('click', function (e) {
@@ -783,7 +793,7 @@
 
     if (cnt) cnt.textContent = 'Showing arrived & live in-stock items (' + filtered.length + ' found)';
     grid.innerHTML = slice.length
-      ? slice.map(function (item) { return renderProductCard(item, true); }).join('')
+      ? slice.map(function (item) { return renderProductCard(item, false); }).join('')
       : '<div class="card" style="grid-column:1/-1;padding:28px;text-align:center;">No matching in-stock products found. Try clearing filters.</div>';
     pag.innerHTML = global.MLCStore.renderPagination(filtered.length, pageSize, catalogFilter.page, 'data-pub-page');
     bindProductCardClicks();

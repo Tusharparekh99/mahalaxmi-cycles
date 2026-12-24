@@ -1072,25 +1072,6 @@ textarea {
   box-shadow: var(--shadow-lg);
 }
 
-.enquiry-status-icon {
-  width: 72px;
-  height: 72px;
-  margin: 0 auto 14px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.enquiry-status-icon.is-loading {
-  width: 76px;
-  height: 76px;
-  margin: 0;
-  border: 4.5px solid rgba(255, 255, 255, 0.28);
-  border-top-color: #3B82F6;
-  animation: spinWheel 650ms linear infinite;
-}
-
 /* Pure Centered Video-Matched Success Tick (Green Dot -> Expand -> 8 Green Rays -> White Tick -> White Tip Bubbles) */
 .enquiry-success-only {
   position: relative;
@@ -1384,39 +1365,6 @@ html.mlc-skip-intro #intro-overlay {
   color: #F8FAFC;
 }
 
-/* Skeleton Loaders */
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  background: var(--skeleton-base);
-  border-radius: var(--radius-sm);
-}
-
-.skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, var(--skeleton-highlight), transparent);
-  animation: shimmer 1.25s infinite;
-}
-
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-.skel-card {
-  height: 220px;
-  border-radius: var(--radius-md);
-}
-
-.skel-line {
-  height: 14px;
-  margin-bottom: 10px;
-}
-
 /* Modal & Toast */
 .modal-backdrop {
   position: fixed;
@@ -1666,5 +1614,20 @@ html.mlc-skip-intro #intro-overlay {
     max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+  }
+  body.printing-modal #app-root {
+    display: none !important;
+  }
+  body.printing-modal .modal-backdrop {
+    position: static !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  body.printing-modal .modal-panel {
+    box-shadow: none !important;
+    border: none !important;
+    max-height: none !important;
+    max-width: 100% !important;
   }
 }

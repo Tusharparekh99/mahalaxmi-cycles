@@ -26,7 +26,7 @@
       '<div class="tabs-bar-wrap">' +
       '  <button type="button" class="tabs-scroll-btn" data-tabs-scroll="-1" aria-label="Previous statuses">‹</button>' +
       '  <div class="tabs" style="border:none;padding-bottom:4px;">' +
-      ['All', 'Received', 'Repair In Progress', 'Waiting for Spare Parts', 'Repair Completed', 'Ready for Delivery', 'Delivered'].map(function (s) {
+      ['All'].concat(REPAIR_STATUSES).map(function (s) {
         return '<button type="button" class="tab-btn ' + (repairStatusFilter === s ? 'active' : '') + '" data-rep-filter="' + esc(s) + '">' + esc(s) + '</button>';
       }).join('') +
       '  </div>' +
@@ -72,7 +72,7 @@
       }).join('') +
       '      </select></div>' +
       '      <div class="form-group"><label class="form-label">Customer Name *</label><input id="rep-cname" class="input" name="customerName" required/></div>' +
-      '      <div class="form-group"><label class="form-label">Mobile Number *</label><input id="rep-cmob" class="input" name="customerMobile" required/></div>' +
+      '      <div class="form-group"><label class="form-label">Mobile Number (10 digits) *</label><input id="rep-cmob" class="input" type="tel" inputmode="numeric" maxlength="10" name="customerMobile" required/></div>' +
       '      <div class="form-group"><label class="form-label">Product Type *</label><select class="select" name="productType"><option>Bicycle</option><option>Tricycle</option><option>Gas Stove</option><option>Other</option></select></div>' +
       '      <div class="form-group"><label class="form-label">Brand</label><input class="input" name="brand" placeholder="e.g. Hero, Prestige"/></div>' +
       '      <div class="form-group"><label class="form-label">Model</label><input class="input" name="model" placeholder="e.g. 26T MTB / 2-Burner"/></div>' +
@@ -92,6 +92,11 @@
   }
 
   function recalcRepair(r) {
+    if (r.status === 'Cancelled') {
+      r.totalCost = 0;
+      r.balance = 0;
+      return;
+    }
     var partsTotal = (r.spareParts || []).reduce(function (s, sp) { return s + Number(sp.qty) * Number(sp.unitPrice); }, 0);
     var total = global.MLCStore.roundMoney(
       Math.max(0, partsTotal + Number(r.inspectionCharges || 0) + Number(r.labourCharges || 0) + Number(r.additionalCharges || 0) - Number(r.discount || 0))
@@ -106,6 +111,10 @@
     var r = st.repairs.find(function (x) { return x.id === repairId; });
     if (!r) return '<div class="card card-body">Repair job not found.</div>';
     recalcRepair(r);
+    if (!r.invoiceId && r.status !== 'Cancelled') {
+      r.invoiceId = st.settings.invoicePrefix + r.id;
+      global.MLCStore.saveState();
+    }
 
     var waUrl = global.MLCStore.buildWhatsAppUrl(
       r.customerMobile,
@@ -185,6 +194,10 @@
     var r = st.repairs.find(function (x) { return x.id === repairId; });
     if (!r) return '<div class="card card-body">Repair job not found.</div>';
     recalcRepair(r);
+    if (!r.invoiceId && r.status !== 'Cancelled') {
+      r.invoiceId = st.settings.invoicePrefix + r.id;
+      global.MLCStore.saveState();
+    }
     var waUrl = global.MLCStore.buildWhatsAppUrl(r.customerMobile, '*' + s.shopName + ' — Repair Bill*\nJob ID: ' + r.id + '\nProduct: ' + r.productType + ' ' + r.brand + '\nTotal: ' + global.MLCStore.formatINR(r.totalCost) + '\nPaid: ' + global.MLCStore.formatINR(r.paidAmount) + '\nBalance: ' + global.MLCStore.formatINR(r.balance));
 
     return (
@@ -286,23 +299,28 @@
           e.preventDefault();
           var st = global.MLCStore.getState();
           var fd = new FormData(rnForm);
+          var cname = global.MLCStore.cleanText(fd.get('customerName'));
+          var cmob = global.MLCStore.cleanDigits(fd.get('customerMobile'), 10);
+          var complaint = global.MLCStore.cleanText(fd.get('complaint'));
+          if (!cname || cmob.length !== 10 || !complaint) {
+            global.MLCApp.toast('Enter Customer Name, a valid 10-digit Mobile Number, and Problem/Complaint.', 'danger');
+            return;
+          }
           var repId = global.MLCStore.nextId('repair', st.settings.repairPrefix);
-          var adv = global.MLCStore.roundMoney(fd.get('advancePaid') || 0);
+          var adv = global.MLCStore.safeNonNegMoney(fd.get('advancePaid'));
           var custId = fd.get('customerId') || null;
-          var cname = String(fd.get('customerName')).trim();
-          var cmob = String(fd.get('customerMobile')).trim();
           var job = {
             id: repId, customerId: custId, customerName: cname, customerMobile: cmob,
-            productType: fd.get('productType'), brand: fd.get('brand') || '-', model: fd.get('model') || '',
-            description: '', complaint: fd.get('complaint'),
-            accessoriesReceived: fd.get('accessoriesReceived') || '', condition: fd.get('condition') || '',
+            productType: fd.get('productType'), brand: global.MLCStore.cleanText(fd.get('brand')) || '-', model: global.MLCStore.cleanText(fd.get('model')),
+            description: '', complaint: complaint,
+            accessoriesReceived: global.MLCStore.cleanText(fd.get('accessoriesReceived')), condition: global.MLCStore.cleanText(fd.get('condition')),
             dateReceived: global.MLCStore.todayISO(), expectedDelivery: fd.get('expectedDelivery'),
-            estimatedCharges: global.MLCStore.roundMoney(fd.get('estimatedCharges')),
+            estimatedCharges: global.MLCStore.safeNonNegMoney(fd.get('estimatedCharges')),
             diagnosis: '', workDetails: '', spareParts: [],
             inspectionCharges: 0, labourCharges: st.settings.defaultLabourCharge, additionalCharges: 0, discount: 0,
             totalCost: st.settings.defaultLabourCharge, advancePaid: adv, paidAmount: adv,
             balance: Math.max(0, st.settings.defaultLabourCharge - adv),
-            status: 'Received', invoiceId: null, customerNotes: fd.get('customerNotes') || '', repairNotes: ''
+            status: 'Received', invoiceId: null, customerNotes: global.MLCStore.cleanText(fd.get('customerNotes')), repairNotes: ''
           };
           st.repairs.unshift(job);
           if (adv > 0) {
@@ -328,17 +346,26 @@
       updForm.addEventListener('submit', function (e) {
         e.preventDefault();
         var fd = new FormData(updForm);
-        job.status = fd.get('status');
+        var prevStatus = job.status;
+        var nextStatus = fd.get('status');
+        if (prevStatus !== 'Cancelled' && nextStatus === 'Cancelled') {
+          (job.spareParts || []).forEach(function (sp) {
+            if (!sp.isCustom && sp.productId) {
+              global.MLCStore.adjustStock(sp.productId, Number(sp.qty), 'Repair Cancelled Restock', job.id, 'Restored on repair cancellation');
+            }
+          });
+        }
+        job.status = nextStatus;
         job.expectedDelivery = fd.get('expectedDelivery');
-        job.diagnosis = fd.get('diagnosis');
-        job.workDetails = fd.get('workDetails');
-        job.inspectionCharges = global.MLCStore.roundMoney(fd.get('inspectionCharges'));
-        job.labourCharges = global.MLCStore.roundMoney(fd.get('labourCharges'));
-        job.additionalCharges = global.MLCStore.roundMoney(fd.get('additionalCharges'));
-        job.discount = global.MLCStore.roundMoney(fd.get('discount'));
+        job.diagnosis = global.MLCStore.cleanText(fd.get('diagnosis'));
+        job.workDetails = global.MLCStore.cleanText(fd.get('workDetails'));
+        job.inspectionCharges = global.MLCStore.safeNonNegMoney(fd.get('inspectionCharges'));
+        job.labourCharges = global.MLCStore.safeNonNegMoney(fd.get('labourCharges'));
+        job.additionalCharges = global.MLCStore.safeNonNegMoney(fd.get('additionalCharges'));
+        job.discount = global.MLCStore.safeNonNegMoney(fd.get('discount'));
         recalcRepair(job);
         global.MLCStore.saveState();
-        global.MLCApp.toast('Repair job updated.', 'success');
+        global.MLCApp.toast(nextStatus === 'Cancelled' ? 'Repair cancelled & spare parts restored to stock.' : 'Repair job updated.', 'success');
         rerender();
       });
 
@@ -346,9 +373,14 @@
       if (spForm) {
         spForm.addEventListener('submit', function (e) {
           e.preventDefault();
+          if (job.status === 'Cancelled') {
+            global.MLCApp.toast('Cannot add spare parts to a cancelled repair job.', 'danger');
+            return;
+          }
           var fd = new FormData(spForm);
           var pid = fd.get('productId');
-          var qty = Number(fd.get('qty')) || 1;
+          var qty = Math.floor(Number(fd.get('qty')) || 0);
+          if (qty < 1) { global.MLCApp.toast('Quantity must be at least 1.', 'danger'); return; }
           var res = global.MLCStore.adjustStock(pid, -qty, 'Repair Consumption', job.id, 'Spare used in ' + job.id);
           if (!res.ok) { global.MLCApp.toast(res.error, 'danger'); return; }
           job.spareParts.push({ productId: res.product.id, code: res.product.code, name: res.product.name, qty: qty, unitPrice: res.product.sellingPrice, isCustom: false });
@@ -368,7 +400,10 @@
           document.getElementById('custom-part-form').addEventListener('submit', function (e) {
             e.preventDefault();
             var fd = new FormData(e.target);
-            job.spareParts.push({ productId: null, code: 'CUSTOM', name: fd.get('name'), qty: Number(fd.get('qty')) || 1, unitPrice: global.MLCStore.roundMoney(fd.get('unitPrice')), isCustom: true });
+            var pName = global.MLCStore.cleanText(fd.get('name'));
+            var qty = Math.floor(Number(fd.get('qty')) || 0);
+            if (!pName || qty < 1) { global.MLCApp.toast('Enter valid item name and quantity >= 1.', 'danger'); return; }
+            job.spareParts.push({ productId: null, code: 'CUSTOM', name: pName, qty: qty, unitPrice: global.MLCStore.safeNonNegMoney(fd.get('unitPrice')), isCustom: true });
             recalcRepair(job);
             global.MLCStore.saveState();
             global.MLCApp.closeModal();
@@ -399,8 +434,9 @@
           document.getElementById('rep-pay-form').addEventListener('submit', function (e) {
             e.preventDefault();
             var fd = new FormData(e.target);
-            var amt = global.MLCStore.roundMoney(fd.get('amount'));
+            var amt = global.MLCStore.safeNonNegMoney(fd.get('amount'));
             if (amt <= 0) return;
+            if (amt > job.balance) amt = job.balance;
             job.paidAmount = global.MLCStore.roundMoney(job.paidAmount + amt);
             recalcRepair(job);
             var st = global.MLCStore.getState();
@@ -431,8 +467,16 @@
             '  <strong>Complaint:</strong> ' + esc(job.complaint) + '<br/>' +
             '  <strong>Expected Delivery:</strong> ' + esc(job.expectedDelivery) + ' | <strong>Estimated:</strong> ' + global.MLCStore.formatINRCompact(job.estimatedCharges) + '<br/>' +
             '  <strong>Advance Paid:</strong> ' + global.MLCStore.formatINRCompact(job.advancePaid) +
-            '</div><div style="margin-top:12px;display:flex;gap:8px;"><button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Print Receipt</button></div>'
+            '</div><div class="no-print" style="margin-top:12px;display:flex;gap:8px;"><button type="button" id="rep-modal-print-btn" class="btn btn-primary btn-sm">Print Receipt</button></div>'
           );
+          var mp = document.getElementById('rep-modal-print-btn');
+          if (mp) {
+            mp.addEventListener('click', function () {
+              document.body.classList.add('printing-modal');
+              window.print();
+              setTimeout(function () { document.body.classList.remove('printing-modal'); }, 300);
+            });
+          }
         });
       }
     }

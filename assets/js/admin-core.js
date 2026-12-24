@@ -3,6 +3,7 @@
 
   var dashTab = 'sales';
   var chartRange = '7';
+  var globalSearchDocBound = false;
 
   function renderLogin() {
     var s = global.MLCStore.getState().settings;
@@ -87,6 +88,7 @@
         label: 'Customers & Accounts',
         items: [
           { id: 'customers', label: 'Customers (CRM)', href: '#/admin/customers', icon: '👥' },
+          { id: 'enquiries', label: 'Customer Enquiries', href: '#/admin/enquiries', icon: '📩', badge: (st.enquiries || []).filter(function (e) { return e.status !== 'Resolved'; }).length },
           { id: 'payments', label: 'Payments', href: '#/admin/payments', icon: '💰' },
           { id: 'expenses', label: 'Expenses', href: '#/admin/expenses', icon: '📉' },
           { id: 'reports', label: 'Reports & Analytics', href: '#/admin/reports', icon: '📈' }
@@ -185,13 +187,13 @@
     var totalOutstanding = outstandingInv + outstandingRep;
     var totalExpenses = st.expenses.reduce(function (s, e) { return s + Number(e.amount || 0); }, 0);
 
-    // Chart data by recent days
+    // Chart data by recent days (local timezone matches todayISO)
     var days = Number(chartRange);
     var chartBars = [];
     for (var d = days - 1; d >= 0; d--) {
       var dt = new Date();
       dt.setDate(dt.getDate() - d);
-      var iso = dt.toISOString().slice(0, 10);
+      var iso = global.MLCStore.localDateISO(dt);
       var label = dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
       var daySum = activeInvoices.filter(function (i) { return i.date === iso; }).reduce(function (s, i) { return s + Number(i.grandTotal || 0); }, 0);
       chartBars.push({ label: label, value: daySum });
@@ -287,6 +289,40 @@
     );
   }
 
+  function renderEnquiries() {
+    var st = global.MLCStore.getState();
+    var esc = global.MLCStore.escapeHtml;
+    var list = st.enquiries || [];
+    return (
+      '<div class="page-header"><div><h1 class="page-title">Customer Enquiries</h1><p class="page-sub">Website enquiries submitted from Contact Us — reply directly via WhatsApp or Email</p></div></div>' +
+      '<div class="card card-body table-wrap">' +
+      (list.length
+        ? '<table class="table table-responsive-cards"><thead><tr><th>ID</th><th>Date</th><th>Customer</th><th>Topic &amp; Message</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+          list.map(function (eq) {
+            var wa = global.MLCStore.buildWhatsAppUrl(eq.mobile, 'Hello ' + eq.name + ', thank you for contacting ' + st.settings.shopName + ' regarding "' + eq.topic + '".');
+            var resolved = eq.status === 'Resolved';
+            return (
+              '<tr>' +
+              '  <td data-label="ID"><strong>' + esc(eq.id) + '</strong></td>' +
+              '  <td data-label="Date">' + esc(eq.date) + '</td>' +
+              '  <td data-label="Customer"><strong>' + esc(eq.name) + '</strong><div class="muted" style="font-size:11.5px;">' + esc(eq.mobile) + (eq.email ? ' · ' + esc(eq.email) : '') + '</div></td>' +
+              '  <td data-label="Enquiry"><strong>' + esc(eq.topic) + '</strong><div class="muted" style="font-size:12px;">' + esc(eq.message) + '</div></td>' +
+              '  <td data-label="Status"><span class="badge ' + (resolved ? 'badge-success' : 'badge-warning') + '">' + (resolved ? 'Resolved' : 'New') + '</span></td>' +
+              '  <td><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
+              '    <a href="' + wa + '" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">WhatsApp</a>' +
+              (eq.email ? '<a href="mailto:' + esc(eq.email) + '?subject=' + encodeURIComponent('Re: ' + eq.topic + ' — ' + st.settings.shopName) + '" class="btn btn-outline btn-sm">Email</a>' : '') +
+              (!resolved ? '<button type="button" class="btn btn-primary btn-sm" data-resolve-enq="' + esc(eq.id) + '">Resolve</button>' : '') +
+              '    <button type="button" class="btn btn-ghost btn-sm" data-del-enq="' + esc(eq.id) + '">Delete</button>' +
+              '  </div></td>' +
+              '</tr>'
+            );
+          }).join('') +
+          '</tbody></table>'
+        : '<div class="muted" style="text-align:center;padding:24px;">No website enquiries yet. Enquiries sent from the public Contact Us form appear here automatically.</div>') +
+      '</div>'
+    );
+  }
+
   function renderGuide() {
     var guides = [
       { title: '1. POS Billing & Customer Negotiation', steps: 'Go to POS Billing -> tap products to add to cart -> select Walk-in or Existing Customer. Inside each cart line, Admin sees Supplier Cost and Min Selling Price so you can confidently negotiate any price in between without selling at a loss. Choose Cash/UPI/Bank and Full or Partial payment, then Generate Non-GST Invoice or Share on WhatsApp.' },
@@ -317,24 +353,30 @@
       '  <div class="card-body">' +
       '    <h3 style="margin:0 0 12px;">Shop &amp; Contact Information</h3>' +
       '    <div class="form-grid">' +
-      '      <div class="form-group"><label class="form-label">Business Name</label><input class="input" name="shopName" value="' + esc(s.shopName) + '" required/></div>' +
-      '      <div class="form-group"><label class="form-label">Call Phone Number</label><input class="input" name="phone" value="' + esc(s.phone) + '" required/></div>' +
-      '      <div class="form-group"><label class="form-label">WhatsApp Number</label><input class="input" name="whatsapp" value="' + esc(s.whatsapp) + '" required/></div>' +
-      '      <div class="form-group"><label class="form-label">Email Address</label><input class="input" type="email" name="email" value="' + esc(s.email) + '" required/></div>' +
-      '      <div class="form-group full"><label class="form-label">Shop Address</label><input class="input" name="address" value="' + esc(s.address) + '"/></div>' +
+      '      <div class="form-group"><label class="form-label">Business Name *</label><input class="input" name="shopName" value="' + esc(s.shopName) + '" required/></div>' +
+      '      <div class="form-group"><label class="form-label">Call Phone Number *</label><input class="input" type="tel" inputmode="numeric" maxlength="10" name="phone" value="' + esc(s.phone) + '" required/></div>' +
+      '      <div class="form-group"><label class="form-label">WhatsApp Number *</label><input class="input" type="tel" inputmode="numeric" maxlength="10" name="whatsapp" value="' + esc(s.whatsapp) + '" required/></div>' +
+      '      <div class="form-group"><label class="form-label">Email Address *</label><input class="input" type="email" name="email" value="' + esc(s.email) + '" required/></div>' +
+      '      <div class="form-group full"><label class="form-label">Shop Address *</label><input class="input" name="address" value="' + esc(s.address) + '" required/></div>' +
       '      <div class="form-group"><label class="form-label">Business Hours</label><input class="input" name="hours" value="' + esc(s.hours) + '"/></div>' +
       '      <div class="form-group"><label class="form-label">UPI ID (for Invoices)</label><input class="input" name="upiId" value="' + esc(s.upiId) + '"/></div>' +
+      '      <div class="form-group full"><label class="form-label">Google Maps Search Query / Location</label><input class="input" name="mapsQuery" value="' + esc(s.mapsQuery || s.address) + '"/></div>' +
       '    </div>' +
       '    <hr style="border:none;border-top:1px solid var(--border-color);margin:18px 0;"/>' +
-      '    <h3 style="margin:0 0 12px;">Billing, Repairs &amp; Policies (Non-GST)</h3>' +
+      '    <h3 style="margin:0 0 12px;">Billing, Prefixes, Repairs &amp; Policies (Non-GST)</h3>' +
       '    <div class="form-grid">' +
       '      <div class="form-group"><label class="form-label">Invoice Prefix</label><input class="input" name="invoicePrefix" value="' + esc(s.invoicePrefix) + '"/></div>' +
       '      <div class="form-group"><label class="form-label">Repair Prefix</label><input class="input" name="repairPrefix" value="' + esc(s.repairPrefix) + '"/></div>' +
-      '      <div class="form-group"><label class="form-label">Default Repair Labour (₹)</label><input class="input" type="number" name="defaultLabourCharge" value="' + esc(s.defaultLabourCharge) + '"/></div>' +
-      '      <div class="form-group"><label class="form-label">Default Inspection Charge (₹)</label><input class="input" type="number" name="defaultInspectionCharge" value="' + esc(s.defaultInspectionCharge) + '"/></div>' +
+      '      <div class="form-group"><label class="form-label">Supplier Order Prefix</label><input class="input" name="orderPrefix" value="' + esc(s.orderPrefix || 'ORD-') + '"/></div>' +
+      '      <div class="form-group"><label class="form-label">Customer Prefix</label><input class="input" name="customerPrefix" value="' + esc(s.customerPrefix || 'CUST-') + '"/></div>' +
+      '      <div class="form-group"><label class="form-label">SKU Prefix</label><input class="input" name="skuPrefix" value="' + esc(s.skuPrefix || 'SKU-') + '"/></div>' +
+      '      <div class="form-group"><label class="form-label">Default Repair Labour (₹)</label><input class="input" type="number" min="0" step="1" name="defaultLabourCharge" value="' + esc(s.defaultLabourCharge) + '"/></div>' +
+      '      <div class="form-group"><label class="form-label">Default Inspection Charge (₹)</label><input class="input" type="number" min="0" step="1" name="defaultInspectionCharge" value="' + esc(s.defaultInspectionCharge) + '"/></div>' +
       '      <div class="form-group full"><label class="form-label">Invoice Terms &amp; Conditions</label><textarea class="textarea" name="invoiceTerms">' + esc(s.invoiceTerms) + '</textarea></div>' +
       '      <div class="form-group full"><label class="form-label">Temporary Sales Return Policy (Editable)</label><textarea class="textarea" name="returnPolicy">' + esc(s.returnPolicy) + '</textarea></div>' +
       '      <div class="form-group"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" name="allowNegativeStock" ' + (s.allowNegativeStock ? 'checked' : '') + '/> Allow Negative Stock Override</label></div>' +
+      '      <div class="form-group"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" name="notifyLowStock" ' + (s.notifyLowStock ? 'checked' : '') + '/> Low Stock Alerts</label></div>' +
+      '      <div class="form-group"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" name="notifyRepairDone" ' + (s.notifyRepairDone ? 'checked' : '') + '/> Repair Completion Notifications</label></div>' +
       '    </div>' +
       '    <div style="margin-top:16px;display:flex;gap:10px;"><button type="submit" class="btn btn-primary">Save Settings</button></div>' +
       '  </div>' +
@@ -363,6 +405,7 @@
       { label: 'Supplier Orders', href: '#/admin/orders', icon: '📲' },
       { label: 'Sales & Returns', href: '#/admin/sales', icon: '💳' },
       { label: 'Customers', href: '#/admin/customers', icon: '👥' },
+      { label: 'Enquiries', href: '#/admin/enquiries', icon: '📩' },
       { label: 'Payments', href: '#/admin/payments', icon: '💰' },
       { label: 'Expenses', href: '#/admin/expenses', icon: '📉' },
       { label: 'Reports', href: '#/admin/reports', icon: '📈' },
@@ -430,7 +473,6 @@
           global.MLCApp.toast('Invalid Admin credentials. Please check username & password.', 'danger');
           return;
         }
-        global.MLCApp.showLoader(380, 'Loading...');
         global.MLCApp.toast('Welcome back, ' + admin.name + '!', 'success');
         if (global.location.hash === '#/admin') {
           rerender();
@@ -501,10 +543,40 @@
         }
         gResults.classList.remove('hidden');
       });
+    }
+    if (!globalSearchDocBound) {
+      globalSearchDocBound = true;
       document.addEventListener('click', function (ev) {
-        if (!gSearch.contains(ev.target) && !gResults.contains(ev.target)) {
-          gResults.classList.add('hidden');
+        var gs = document.getElementById('admin-global-search');
+        var gr = document.getElementById('global-search-results');
+        if (gs && gr && !gs.contains(ev.target) && !gr.contains(ev.target)) {
+          gr.classList.add('hidden');
         }
+      });
+    }
+
+    if (section === 'enquiries') {
+      document.querySelectorAll('[data-resolve-enq]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-resolve-enq');
+          var eq = (global.MLCStore.getState().enquiries || []).find(function (x) { return x.id === id; });
+          if (eq) {
+            eq.status = 'Resolved';
+            global.MLCStore.saveState();
+            global.MLCApp.toast('Enquiry ' + id + ' marked Resolved.', 'success');
+            rerender();
+          }
+        });
+      });
+      document.querySelectorAll('[data-del-enq]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-del-enq');
+          var st = global.MLCStore.getState();
+          st.enquiries = (st.enquiries || []).filter(function (x) { return x.id !== id; });
+          global.MLCStore.saveState();
+          global.MLCApp.toast('Enquiry removed.', 'info');
+          rerender();
+        });
       });
     }
 
@@ -531,21 +603,45 @@
         sForm.addEventListener('submit', function (e) {
           e.preventDefault();
           var fd = new FormData(sForm);
+          var cleanText = global.MLCStore.cleanText;
+          var shopName = cleanText(fd.get('shopName'));
+          var phone = global.MLCStore.cleanDigits(fd.get('phone'), 10);
+          var whatsapp = global.MLCStore.cleanDigits(fd.get('whatsapp'), 10);
+          var email = cleanText(fd.get('email'));
+          var address = cleanText(fd.get('address'));
+          if (!shopName || !address) {
+            global.MLCApp.toast('Business Name and Shop Address cannot be blank.', 'danger');
+            return;
+          }
+          if (phone.length !== 10 || whatsapp.length !== 10) {
+            global.MLCApp.toast('Call Phone and WhatsApp numbers must both be valid 10-digit numbers.', 'danger');
+            return;
+          }
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            global.MLCApp.toast('Please enter a valid email address.', 'danger');
+            return;
+          }
           var s = global.MLCStore.getState().settings;
-          s.shopName = fd.get('shopName');
-          s.phone = fd.get('phone');
-          s.whatsapp = fd.get('whatsapp');
-          s.email = fd.get('email');
-          s.address = fd.get('address');
-          s.hours = fd.get('hours');
-          s.upiId = fd.get('upiId');
-          s.invoicePrefix = fd.get('invoicePrefix') || 'INV-';
-          s.repairPrefix = fd.get('repairPrefix') || 'REP-';
-          s.defaultLabourCharge = Number(fd.get('defaultLabourCharge')) || 0;
-          s.defaultInspectionCharge = Number(fd.get('defaultInspectionCharge')) || 0;
-          s.invoiceTerms = fd.get('invoiceTerms');
-          s.returnPolicy = fd.get('returnPolicy');
+          s.shopName = shopName;
+          s.phone = phone;
+          s.whatsapp = whatsapp;
+          s.email = email;
+          s.address = address;
+          s.mapsQuery = cleanText(fd.get('mapsQuery')) || address;
+          s.hours = cleanText(fd.get('hours')) || s.hours;
+          s.upiId = cleanText(fd.get('upiId'));
+          s.invoicePrefix = cleanText(fd.get('invoicePrefix')) || 'INV-';
+          s.repairPrefix = cleanText(fd.get('repairPrefix')) || 'REP-';
+          s.orderPrefix = cleanText(fd.get('orderPrefix')) || 'ORD-';
+          s.customerPrefix = cleanText(fd.get('customerPrefix')) || 'CUST-';
+          s.skuPrefix = cleanText(fd.get('skuPrefix')) || 'SKU-';
+          s.defaultLabourCharge = global.MLCStore.safeNonNegMoney(fd.get('defaultLabourCharge'));
+          s.defaultInspectionCharge = global.MLCStore.safeNonNegMoney(fd.get('defaultInspectionCharge'));
+          s.invoiceTerms = cleanText(fd.get('invoiceTerms'));
+          s.returnPolicy = cleanText(fd.get('returnPolicy'));
           s.allowNegativeStock = !!fd.get('allowNegativeStock');
+          s.notifyLowStock = !!fd.get('notifyLowStock');
+          s.notifyRepairDone = !!fd.get('notifyRepairDone');
           global.MLCStore.saveState();
           global.MLCApp.toast('Business settings saved!', 'success');
           rerender();
@@ -586,6 +682,7 @@
     renderLogin: renderLogin,
     renderAdminShell: renderAdminShell,
     renderDashboard: renderDashboard,
+    renderEnquiries: renderEnquiries,
     renderGuide: renderGuide,
     renderSettings: renderSettings,
     bindEvents: bindEvents
