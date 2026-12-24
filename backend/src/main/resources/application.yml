@@ -1,0 +1,33 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: mahalaxmi-cycles-backend
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/mahalaxmi_cycles}
+      auto-index-creation: true
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:mahalaxmi-cycles-dev-only-jwt-secret-change-in-production-32chars!}
+    expiration-ms: ${JWT_EXPIRATION_MS:604800000}
+  cors:
+    allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,https://mahalaxmi-cycles.vercel.app}
+  brevo:
+    api-key: ${BREVO_API_KEY:}
+    sender-email: ${BREVO_SENDER_EMAIL:tusharparekh222@gmail.com}
+    sender-name: ${BREVO_SENDER_NAME:MahaLaxmi Cycles}
+    owner-email: ${OWNER_NOTIFICATION_EMAIL:tusharparekh222@gmail.com}
+  upload:
+    dir: ${UPLOAD_DIR:uploads}
+    public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
+  seed:
+    enabled: ${SEED_DEFAULT_DATA:true}
+    admin1-password: ${ADMIN1_INITIAL_PASSWORD:DemoAdmin@1}
+    admin2-password: ${ADMIN2_INITIAL_PASSWORD:DemoAdmin@2}

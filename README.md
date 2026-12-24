@@ -1,26 +1,29 @@
-# MahaLaxmi Cycles
+# MahaLaxmi Cycles — Complete Retail Shop & Repair Management System
 
-Retail Business Website, Product Catalogue, POS Billing, Inventory, Pricing & Repair Management System for **MahaLaxmi Cycles** (Adalaj, Gandhinagar, Gujarat).
+**Business Name:** MahaLaxmi Cycles (Adalaj, Gandhinagar, Gujarat)  
+**Products & Services:** Bicycles, Tricycles, Gas Stoves, Genuine Accessories, Spare Parts & Repair Workshop
 
-## Current Stage — Stage 1: Interactive UI/UX Prototype
-Built with **HTML5**, **CSS3**, **Vanilla JavaScript**, and **PWA** support (`manifest.webmanifest` + `sw.js`).
+---
 
-### Implemented Modules
-- **Public Storefront:** Home Page, Arrived/In-Stock Product Catalogue (search, category/subcategory, brand, price, sort, pagination), Product Details, Services, About Us, Contact Us & Enquiry Form.
-- **Admin Portal (Admin-Only):** Dashboard Overview with Global Search, Product & Dynamic Category Management, **Pricing Management** (Actual Supplier Price / Min Selling Price / Listed Price), Inventory & Stock Movement Ledger, **WhatsApp Supplier Orders** (`Draft` / `Ordered` / `Received`), Mobile-First **POS Billing** with negotiation price guide, Non-GST Invoices (Print / PDF / WhatsApp), Sales Returns, **Repair & Service Management** (with optional Advance Payment & Spare Parts consumption), Customer CRM, Payments, Expenses, Reports (CSV Export), Application Guide, and Business Settings.
-- **UX Features:** Full-screen split-parts bicycle assembly intro, custom bicycle SVG loader, skeleton loaders, Dark/Light mode toggle, animated scroll-to-top progress ring, directional toast notifications, and mobile bottom navigation.
+## Project Structure
 
-### Running Locally
-Open `index.html` directly in a browser, or serve the folder over HTTP (required for PWA Service Worker & installability):
+- **`frontend/`**: Production **ReactJS 18 + React Router + Vite + PWA** application (Vercel-ready).
+- **`backend/`**: Production **Java 17 + Spring Boot 3 + Spring Security (JWT) + MongoDB Atlas + Brevo Email API** REST backend (Render/Docker-ready).
+- **`documentation/`**: [DEPLOYMENT.md](documentation/DEPLOYMENT.md) and [API_REFERENCE.md](documentation/API_REFERENCE.md).
+- **Root (`index.html`, `assets/`, `sw.js`)**: Approved **Stage 1** HTML5/CSS3/Vanilla JS interactive prototype (live on GitHub Pages).
 
-```bash
-npx serve .
-# or
-python -m http.server 8080
-```
+---
 
-## Planned Stage 2 — Production Stack
-- **Frontend:** ReactJS (deployed on Vercel)
-- **Backend:** Java 17 + Spring Boot + Spring Security (deployed on Render)
-- **Database:** MongoDB Atlas
-- **Email:** Brevo API
+## Quick Start (Stage 2 Production Stack)
+
+1. Configure `backend/.env` from `backend/.env.example` (`MONGODB_URI`, `JWT_SECRET`, `BREVO_API_KEY`).
+2. Start backend:
+   ```bash
+   cd backend && mvn spring-boot:run
+   ```
+3. Start frontend:
+   ```bash
+   cd frontend && npm install && npm run dev
+   ```
+
+See [documentation/DEPLOYMENT.md](documentation/DEPLOYMENT.md) for MongoDB Atlas, Render, Vercel, and Brevo setup.

@@ -1,0 +1,94 @@
+:root {
+  /* Core Brand Palette */
+  --navy-900: #0F1E36;
+  --navy-800: #162B4D;
+  --blue-600: #1D4ED8;
+  --blue-700: #1E40AF;
+  --blue-500: #3B82F6;
+  --blue-soft: rgba(29, 78, 216, 0.10);
+
+  /* Light Theme Surfaces & Text */
+  --bg-canvas: #F4F6F9;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --bg-elevated: #FFFFFF;
+  --bg-header: rgba(255, 255, 255, 0.90);
+  --bg-sidebar: #0F1E36;
+
+  --text-primary: #1F2937;
+  --text-secondary: #4B5563;
+  --text-muted: #6B7280;
+  --text-inverse: #FFFFFF;
+
+  --border-color: #E5E7EB;
+  --border-strong: #CBD5E1;
+
+  /* Semantic Status Tokens */
+  --success-text: #15803D;
+  --success-bg: #DCFCE7;
+  --warning-text: #B45309;
+  --warning-bg: #FEF3C7;
+  --danger-text: #B91C1C;
+  --danger-bg: #FEE2E2;
+  --info-text: #0369A1;
+  --info-bg: #E0F2FE;
+
+  /* Skeleton Shimmer */
+  --skeleton-base: #E5E7EB;
+  --skeleton-highlight: #F3F4F6;
+
+  /* Shadows & Radii */
+  --shadow-xs: 0 1px 2px rgba(15, 30, 54, 0.05);
+  --shadow-sm: 0 2px 6px rgba(15, 30, 54, 0.07);
+  --shadow-md: 0 8px 24px rgba(15, 30, 54, 0.10);
+  --shadow-lg: 0 16px 40px rgba(15, 30, 54, 0.16);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-med: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  --sidebar-width: 244px;
+  --topbar-height: 62px;
+  --bottom-nav-height: 64px;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #0B1120;
+  --bg-surface: #111827;
+  --bg-subtle: #162033;
+  --bg-elevated: #1A2438;
+  --bg-header: rgba(11, 17, 32, 0.90);
+  --bg-sidebar: #090F1D;
+
+  --blue-600: #3B82F6;
+  --blue-700: #2563EB;
+  --blue-soft: rgba(59, 130, 246, 0.16);
+
+  --text-primary: #F3F4F6;
+  --text-secondary: #D1D5DB;
+  --text-muted: #9CA3AF;
+
+  --border-color: #1F2937;
+  --border-strong: #374151;
+
+  --success-text: #4ADE80;
+  --success-bg: rgba(21, 128, 61, 0.24);
+  --warning-text: #FBBF24;
+  --warning-bg: rgba(180, 83, 9, 0.24);
+  --danger-text: #F87171;
+  --danger-bg: rgba(185, 28, 28, 0.24);
+  --info-text: #38BDF8;
+  --info-bg: rgba(3, 105, 161, 0.24);
+
+  --skeleton-base: #1F2937;
+  --skeleton-highlight: #2D3748;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.58);
+}
