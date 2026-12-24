@@ -33,6 +33,37 @@
     setTimeout(function () { dismissToast(el); }, 4000);
   }
 
+  function positionSelectMenu(wrap) {
+    var trigger = wrap.querySelector('.mlc-select-trigger');
+    var menu = wrap.querySelector('.mlc-select-menu');
+    if (!trigger || !menu) return;
+    var rect = trigger.getBoundingClientRect();
+    var spaceBelow = window.innerHeight - rect.bottom - 12;
+    var spaceAbove = rect.top - 12;
+    var openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+    menu.style.left = Math.max(8, rect.left) + 'px';
+    menu.style.width = Math.min(rect.width, window.innerWidth - 16) + 'px';
+    if (openUp) {
+      menu.style.top = 'auto';
+      menu.style.bottom = (window.innerHeight - rect.top + 6) + 'px';
+      menu.style.maxHeight = Math.min(280, Math.max(120, spaceAbove)) + 'px';
+      menu.style.transformOrigin = 'bottom center';
+    } else {
+      menu.style.bottom = 'auto';
+      menu.style.top = (rect.bottom + 6) + 'px';
+      menu.style.maxHeight = Math.min(280, Math.max(120, spaceBelow)) + 'px';
+      menu.style.transformOrigin = 'top center';
+    }
+  }
+
+  function closeAllSelects() {
+    document.querySelectorAll('.mlc-select.is-open').forEach(function (other) {
+      other.classList.remove('is-open');
+      var t = other.querySelector('.mlc-select-trigger');
+      if (t) t.setAttribute('aria-expanded', 'false');
+    });
+  }
+
   function upgradeNativeSelects(container) {
     var scope = container || document;
     var esc = global.MLCStore.escapeHtml;
@@ -86,12 +117,9 @@
       trigger.addEventListener('click', function (ev) {
         ev.stopPropagation();
         var wasOpen = wrap.classList.contains('is-open');
-        document.querySelectorAll('.mlc-select.is-open').forEach(function (other) {
-          other.classList.remove('is-open');
-          var t = other.querySelector('.mlc-select-trigger');
-          if (t) t.setAttribute('aria-expanded', 'false');
-        });
+        closeAllSelects();
         if (!wasOpen) {
+          positionSelectMenu(wrap);
           wrap.classList.add('is-open');
           trigger.setAttribute('aria-expanded', 'true');
         }
@@ -509,12 +537,22 @@
     }
   });
 
+  window.addEventListener('scroll', function (ev) {
+    if (ev && ev.target && ev.target.classList && ev.target.classList.contains('mlc-select-menu')) return;
+    document.querySelectorAll('.mlc-select.is-open').forEach(positionSelectMenu);
+  }, { capture: true, passive: true });
+  window.addEventListener('resize', function () {
+    document.querySelectorAll('.mlc-select.is-open').forEach(positionSelectMenu);
+  }, { passive: true });
+
   global.MLCApp = {
     toast: toast,
     openModal: openModal,
     closeModal: closeModal,
     showLoader: showLoader,
     upgradeSelects: upgradeNativeSelects,
+    positionSelectMenu: positionSelectMenu,
+    closeAllSelects: closeAllSelects,
     navigateBackToCatalogue: navigateBackToCatalogue,
     rerender: renderApp
   };

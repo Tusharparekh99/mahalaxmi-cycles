@@ -602,12 +602,16 @@
       trigger.addEventListener('click', function (ev) {
         ev.stopPropagation();
         var wasOpen = wrap.classList.contains('is-open');
-        document.querySelectorAll('.mlc-select.is-open').forEach(function (other) {
-          other.classList.remove('is-open');
-          var t = other.querySelector('.mlc-select-trigger');
-          if (t) t.setAttribute('aria-expanded', 'false');
-        });
+        if (global.MLCApp && global.MLCApp.closeAllSelects) global.MLCApp.closeAllSelects();
+        else {
+          document.querySelectorAll('.mlc-select.is-open').forEach(function (other) {
+            other.classList.remove('is-open');
+            var t = other.querySelector('.mlc-select-trigger');
+            if (t) t.setAttribute('aria-expanded', 'false');
+          });
+        }
         if (!wasOpen) {
+          if (global.MLCApp && global.MLCApp.positionSelectMenu) global.MLCApp.positionSelectMenu(wrap);
           wrap.classList.add('is-open');
           trigger.setAttribute('aria-expanded', 'true');
         }
@@ -647,6 +651,9 @@
       var hovered = false;
       var dragging = false;
       var moved = 0;
+      var velocity = 0;
+      var lastDragX = 0;
+      var lastDragTs = 0;
       var startX = 0;
       var startY = 0;
       var dragStartOffset = 0;
@@ -662,8 +669,16 @@
       function tick(now) {
         var dt = Math.min(0.05, (now - lastTs) / 1000);
         lastTs = now;
-        if (!hovered && !dragging) {
-          offset = normalize(offset + speed * dt);
+        if (!dragging) {
+          if (Math.abs(velocity) > 8) {
+            offset = normalize(offset + velocity * dt);
+            velocity *= Math.pow(0.06, dt);
+          } else {
+            velocity = 0;
+            if (!hovered) {
+              offset = normalize(offset + speed * dt);
+            }
+          }
         }
         track.style.transform = 'translate3d(' + offset.toFixed(2) + 'px, 0, 0)';
         var id = requestAnimationFrame(tick);
@@ -673,15 +688,18 @@
       vp.addEventListener('mouseenter', function () { hovered = true; });
       vp.addEventListener('mouseleave', function () { hovered = false; dragging = false; vp.classList.remove('is-dragging'); });
 
-      // Desktop cursor drag + Touch finger swipe (leaves vertical scroll completely smooth!)
+      // Desktop cursor drag + Touch finger swipe with inertia (leaves vertical scroll completely smooth!)
       vp.addEventListener('pointerdown', function (e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         dragging = true;
         hovered = true;
         moved = 0;
+        velocity = 0;
         horizontalLock = null;
         startX = e.clientX;
         startY = e.clientY;
+        lastDragX = e.clientX;
+        lastDragTs = performance.now();
         dragStartOffset = offset;
         vp.classList.add('is-dragging');
       });
@@ -699,6 +717,11 @@
           return;
         }
         if (horizontalLock) {
+          var now = performance.now();
+          var dt = Math.max(8, now - lastDragTs);
+          velocity = ((e.clientX - lastDragX) / dt) * 1000;
+          lastDragX = e.clientX;
+          lastDragTs = now;
           moved = Math.max(moved, Math.abs(dx));
           offset = normalize(dragStartOffset + dx);
         }
@@ -708,7 +731,12 @@
         if (!dragging) return;
         dragging = false;
         vp.classList.remove('is-dragging');
-        if (moved < 8) hovered = false;
+        if (moved < 8) {
+          velocity = 0;
+          hovered = false;
+        } else {
+          setTimeout(function () { hovered = false; }, 900);
+        }
       }
 
       window.addEventListener('pointermove', onMove, { passive: true });

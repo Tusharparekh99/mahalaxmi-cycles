@@ -393,15 +393,25 @@
 /* POS Billing Layout */
 .pos-layout {
   display: grid;
-  grid-template-columns: 1.25fr 0.95fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
   gap: 16px;
   align-items: start;
 }
 
+.pos-layout > *,
+.admin-main > *,
+.grid-2 > *,
+.grid-3 > *,
+.grid-4 > * {
+  min-width: 0;
+}
+
 .pos-cat-strip {
+  position: relative;
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 @media (max-width: 767px) {
@@ -409,8 +419,12 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
     scrollbar-width: none;
     padding-bottom: 2px;
+    flex: 1;
+    min-width: 0;
   }
   .pos-cat-strip::-webkit-scrollbar {
     display: none;
@@ -519,7 +533,7 @@
 
 @media (max-width: 960px) {
   .pos-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .pos-cart-panel.mobile-hidden {
     display: none;
@@ -548,6 +562,8 @@
   align-items: center;
   gap: 6px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tabs-scroll-btn {
@@ -555,6 +571,7 @@
 }
 
 .tabs {
+  position: relative;
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
@@ -568,6 +585,8 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
     scrollbar-width: none;
     flex: 1;
     min-width: 0;
