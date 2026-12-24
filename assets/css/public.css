@@ -3,11 +3,17 @@
   position: sticky;
   top: 0;
   z-index: 500;
-  background: var(--bg-header);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
   transition: box-shadow var(--transition-fast), background-color var(--transition-med);
+}
+
+@media (min-width: 961px) {
+  .public-header {
+    background: var(--bg-header);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
 }
 
 .public-header.scrolled {
@@ -159,15 +165,20 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Sticky Back to Catalogue Bar on Product Details */
-.sticky-back-bar {
+/* Sticky Floating "Back to Catalogue" Button Only (No Full-Width Strip) */
+.sticky-back-wrap {
   position: sticky;
-  top: 66px;
+  top: 76px;
   z-index: 420;
-  padding: 10px 0;
-  margin-bottom: 10px;
-  background: var(--bg-canvas);
-  border-bottom: 1px solid var(--border-color);
+  pointer-events: none;
+  margin-bottom: 12px;
+}
+
+.sticky-back-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  box-shadow: var(--shadow-md);
+  background: var(--bg-surface);
 }
 
 @media (max-width: 960px) {
@@ -490,12 +501,19 @@
   flex-shrink: 0;
 }
 
-/* Smooth Automatic Rightward Carousel Loop */
+/* Interactive Auto-Looping Carousel (Drag / Touch Swipe + Hover Zoom-Out) */
 .loop-viewport {
   overflow: hidden;
   width: 100%;
   position: relative;
-  padding: 4px 0 8px;
+  padding: 6px 0 10px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.loop-viewport.is-dragging {
+  cursor: grabbing;
 }
 
 .loop-track {
@@ -503,12 +521,6 @@
   gap: 0;
   width: max-content;
   will-change: transform;
-  animation: loopSwapRight var(--loop-duration, 28s) linear infinite;
-}
-
-.loop-viewport:hover .loop-track,
-.loop-viewport:focus-within .loop-track {
-  animation-play-state: paused;
 }
 
 .loop-item {
@@ -517,15 +529,26 @@
   flex-shrink: 0;
 }
 
+.loop-item .card {
+  cursor: pointer;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.loop-item .card:hover {
+  transform: scale(0.965);
+  border-color: var(--blue-600);
+  box-shadow: var(--shadow-md);
+}
+
+.loop-item .card.is-zooming-out {
+  transform: scale(0.93) !important;
+  opacity: 0.85;
+}
+
 @media (max-width: 600px) {
   .loop-item {
     width: 248px;
   }
-}
-
-@keyframes loopSwapRight {
-  0%   { transform: translateX(-50%); }
-  100% { transform: translateX(0%); }
 }
 
 /* Catalogue Filters */

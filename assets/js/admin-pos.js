@@ -59,7 +59,7 @@
       '  <div class="' + (posState.mobileShowCart ? 'header-desktop-only' : '') + '">' +
       '    <div class="card" style="padding:12px;margin-bottom:12px;">' +
       '      <input id="pos-search" class="input" placeholder="Search product name, SKU, or scan barcode..." value="' + esc(posState.search) + '" style="margin-bottom:10px;"/>' +
-      '      <div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+      '      <div class="pos-cat-strip">' +
       '        <button type="button" class="tab-btn ' + (posState.categoryId === 'all' ? 'active' : '') + '" data-pos-cat="all">All</button>' +
       st.categories.filter(function (c) { return c.active; }).map(function (c) {
         return '<button type="button" class="tab-btn ' + (posState.categoryId === c.id ? 'active' : '') + '" data-pos-cat="' + esc(c.id) + '">' + esc(c.name) + '</button>';

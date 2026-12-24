@@ -155,7 +155,7 @@
     );
   }
 
-  function renderProductCard(p, noReveal) {
+  function renderProductCard(p, noReveal, isLoopCard) {
     var esc = global.MLCStore.escapeHtml;
     var catName = global.MLCStore.getCategoryName(p.categoryId);
     var subName = global.MLCStore.getSubcategoryName(p.categoryId, p.subcategoryId);
@@ -163,7 +163,7 @@
       ? '<span class="badge badge-warning product-stock-pill">Few Left (' + p.stock + ')</span>'
       : '<span class="badge badge-success product-stock-pill">In Stock (' + p.stock + ')</span>';
     return (
-      '<article class="card card-hover product-card" ' + (noReveal ? '' : 'data-reveal') + '>' +
+      '<article class="card card-hover product-card" ' + (isLoopCard ? 'data-loop-href="#/product/' + encodeURIComponent(p.id) + '"' : '') + '>' +
       '  <div class="product-img-box">' +
       global.MLCArt.productArt(p.artType) +
       stockBadge +
@@ -287,11 +287,13 @@
 
     function catCardHtml(c) {
       return (
-        '<div class="card card-hover cat-card loop-item">' +
-        '  <div class="cat-thumb">' + global.MLCArt.productArt(c.artType || 'bicycle') + '</div>' +
-        '  <h3 style="margin:0;font-size:16px;">' + esc(c.name) + '</h3>' +
-        '  <p class="muted" style="margin:0;font-size:13px;flex:1;">' + esc(c.description || '') + '</p>' +
-        '  <a href="#/category/' + encodeURIComponent(c.id) + '" class="btn btn-primary btn-sm">Explore Products</a>' +
+        '<div class="loop-item">' +
+        '  <div class="card cat-card" data-loop-href="#/category/' + encodeURIComponent(c.id) + '">' +
+        '    <div class="cat-thumb">' + global.MLCArt.productArt(c.artType || 'bicycle') + '</div>' +
+        '    <h3 style="margin:0;font-size:16px;">' + esc(c.name) + '</h3>' +
+        '    <p class="muted" style="margin:0;font-size:13px;flex:1;">' + esc(c.description || '') + '</p>' +
+        '    <a href="#/category/' + encodeURIComponent(c.id) + '" class="btn btn-primary btn-sm">Explore Products</a>' +
+        '  </div>' +
         '</div>'
       );
     }
@@ -299,7 +301,7 @@
     var catLoopHtml = activeCats.concat(activeCats).map(catCardHtml).join('');
     var prodLoopItems = pubProducts.length ? pubProducts.concat(pubProducts) : [];
     var prodLoopHtml = prodLoopItems.map(function (p) {
-      return '<div class="loop-item">' + renderProductCard(p, true) + '</div>';
+      return '<div class="loop-item">' + renderProductCard(p, true, true) + '</div>';
     }).join('');
 
     return (
@@ -329,11 +331,11 @@
       '  <section class="pub-section">' +
       '    <div class="container">' +
       '      <div class="section-head">' +
-      '        <div><h2 class="section-title">Product Categories</h2><p class="section-sub">Browse our complete retail range (auto-scrolling showcase)</p></div>' +
+      '        <div><h2 class="section-title">Product Categories</h2><p class="section-sub">Browse our complete retail range</p></div>' +
       '        <a href="#/products" class="btn btn-outline btn-sm">View All Products →</a>' +
       '      </div>' +
-      '      <div class="loop-viewport" aria-label="Product Categories Carousel">' +
-      '        <div class="loop-track" style="--loop-duration:26s;">' + catLoopHtml + '</div>' +
+      '      <div class="loop-viewport" data-auto-loop="32" aria-label="Product Categories Carousel">' +
+      '        <div class="loop-track">' + catLoopHtml + '</div>' +
       '      </div>' +
       '    </div>' +
       '  </section>' +
@@ -343,8 +345,8 @@
       '        <div><h2 class="section-title">Arrived &amp; Available Now</h2><p class="section-sub">Live in-stock products ready at our store counter</p></div>' +
       '        <a href="#/products" class="btn btn-outline btn-sm">Browse Catalogue →</a>' +
       '      </div>' +
-      '      <div class="loop-viewport" aria-label="Available Products Carousel">' +
-      '        <div class="loop-track" style="--loop-duration:42s;">' + prodLoopHtml + '</div>' +
+      '      <div class="loop-viewport" data-auto-loop="32" aria-label="Available Products Carousel">' +
+      '        <div class="loop-track">' + prodLoopHtml + '</div>' +
       '      </div>' +
       '    </div>' +
       '  </section>' +
@@ -371,21 +373,8 @@
     );
   }
 
-  function renderCatalogue(forcedCategoryId) {
-    if (forcedCategoryId) {
-      catalogFilter.categoryId = forcedCategoryId;
-      catalogFilter.subcategoryId = 'all';
-      catalogFilter.page = 1;
-    }
-    var st = global.MLCStore.getState();
-    var esc = global.MLCStore.escapeHtml;
+  function getFilteredCatalogue() {
     var allAvailable = global.MLCStore.getPublicProducts();
-
-    var activeCats = st.categories.filter(function (c) { return c.active; }).sort(function (a, b) { return a.order - b.order; });
-    var selectedCat = activeCats.find(function (c) { return c.id === catalogFilter.categoryId; });
-    var subcats = selectedCat ? (selectedCat.subcategories || []).filter(function (sc) { return sc.active; }) : [];
-    var brands = Array.from(new Set(allAvailable.map(function (p) { return p.brand; }))).sort();
-
     var filtered = allAvailable.filter(function (p) {
       var q = catalogFilter.search.trim().toLowerCase();
       if (q && p.name.toLowerCase().indexOf(q) === -1 && p.brand.toLowerCase().indexOf(q) === -1 && p.code.toLowerCase().indexOf(q) === -1) return false;
@@ -397,10 +386,28 @@
       if (catalogFilter.maxPrice === 'above3000' && p.sellingPrice <= 3000) return false;
       return true;
     });
-
     if (catalogFilter.sort === 'price-asc') filtered.sort(function (a, b) { return a.sellingPrice - b.sellingPrice; });
     if (catalogFilter.sort === 'price-desc') filtered.sort(function (a, b) { return b.sellingPrice - a.sellingPrice; });
     if (catalogFilter.sort === 'name-asc') filtered.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    return { allAvailable: allAvailable, filtered: filtered };
+  }
+
+  function renderCatalogue(forcedCategoryId) {
+    if (forcedCategoryId) {
+      catalogFilter.categoryId = forcedCategoryId;
+      catalogFilter.subcategoryId = 'all';
+      catalogFilter.page = 1;
+    }
+    var st = global.MLCStore.getState();
+    var esc = global.MLCStore.escapeHtml;
+    var res = getFilteredCatalogue();
+    var allAvailable = res.allAvailable;
+    var filtered = res.filtered;
+
+    var activeCats = st.categories.filter(function (c) { return c.active; }).sort(function (a, b) { return a.order - b.order; });
+    var selectedCat = activeCats.find(function (c) { return c.id === catalogFilter.categoryId; });
+    var subcats = selectedCat ? (selectedCat.subcategories || []).filter(function (sc) { return sc.active; }) : [];
+    var brands = Array.from(new Set(allAvailable.map(function (p) { return p.brand; }))).sort();
 
     var pageSize = 8;
     var totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -420,11 +427,11 @@
     return (
       renderPublicHeader('products') +
       '<main class="pub-section">' +
-      '  <div class="container">' +
+      '  <div class="container" id="pub-catalog-top">' +
       '    <div class="section-head">' +
       '      <div>' +
       '        <h1 class="section-title">' + (selectedCat ? esc(selectedCat.name) + ' Catalogue' : 'Product Catalogue') + '</h1>' +
-      '        <p class="section-sub">Showing arrived &amp; live in-stock items (' + filtered.length + ' found)</p>' +
+      '        <p class="section-sub" id="pub-catalog-count">Showing arrived &amp; live in-stock items (' + filtered.length + ' found)</p>' +
       '      </div>' +
       '      <button type="button" class="btn btn-outline btn-sm" id="pub-clear-filters">Reset Filters</button>' +
       '    </div>' +
@@ -444,7 +451,9 @@
       '    <div id="pub-catalog-grid" class="grid-4">' +
       (slice.length ? slice.map(function (item) { return renderProductCard(item, true); }).join('') : '<div class="card" style="grid-column:1/-1;padding:28px;text-align:center;">No matching in-stock products found. Try clearing filters.</div>') +
       '    </div>' +
+      '    <div id="pub-catalog-pagination">' +
       global.MLCStore.renderPagination(filtered.length, pageSize, catalogFilter.page, 'data-pub-page') +
+      '    </div>' +
       '  </div>' +
       '</main>' +
       renderPublicFooter()
@@ -470,13 +479,11 @@
 
     return (
       renderPublicHeader('products') +
-      '<div class="sticky-back-bar">' +
-      '  <div class="container">' +
-      '    <a href="#/products" class="btn btn-outline btn-sm" data-back-catalogue="1">← Back to Catalogue</a>' +
-      '  </div>' +
-      '</div>' +
       '<main class="pub-section" style="padding-top:16px;">' +
       '  <div class="container">' +
+      '    <div class="sticky-back-wrap">' +
+      '      <a href="#/products" class="btn btn-outline btn-sm sticky-back-btn" data-back-catalogue="1">← Back to Catalogue</a>' +
+      '    </div>' +
       '    <div class="card detail-reveal" style="padding:22px;">' +
       '      <div class="detail-layout">' +
       '        <div class="product-img-box" style="height:280px;border:1px solid var(--border-color);border-radius:var(--radius-md);">' +
@@ -622,7 +629,158 @@
     });
   }
 
+  var loopRafIds = [];
+  var loopCleanups = [];
+  function initInteractiveLoops() {
+    loopRafIds.forEach(function (id) { cancelAnimationFrame(id); });
+    loopRafIds = [];
+    loopCleanups.forEach(function (fn) { fn(); });
+    loopCleanups = [];
+    document.querySelectorAll('.loop-viewport[data-auto-loop]').forEach(function (vp) {
+      var track = vp.querySelector('.loop-track');
+      if (!track) return;
+      var speed = Number(vp.getAttribute('data-auto-loop')) || 32; // px/sec identical across both carousels
+      var halfWidth = track.scrollWidth / 2;
+      if (!halfWidth || halfWidth < 10) return;
+
+      var offset = -halfWidth; // glide rightward toward 0
+      var hovered = false;
+      var dragging = false;
+      var moved = 0;
+      var startX = 0;
+      var startY = 0;
+      var dragStartOffset = 0;
+      var horizontalLock = null;
+      var lastTs = performance.now();
+
+      function normalize(val) {
+        while (val >= 0) val -= halfWidth;
+        while (val < -halfWidth) val += halfWidth;
+        return val;
+      }
+
+      function tick(now) {
+        var dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        if (!hovered && !dragging) {
+          offset = normalize(offset + speed * dt);
+        }
+        track.style.transform = 'translate3d(' + offset.toFixed(2) + 'px, 0, 0)';
+        var id = requestAnimationFrame(tick);
+        loopRafIds.push(id);
+      }
+
+      vp.addEventListener('mouseenter', function () { hovered = true; });
+      vp.addEventListener('mouseleave', function () { hovered = false; dragging = false; vp.classList.remove('is-dragging'); });
+
+      // Desktop cursor drag + Touch finger swipe (leaves vertical scroll completely smooth!)
+      vp.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        dragging = true;
+        hovered = true;
+        moved = 0;
+        horizontalLock = null;
+        startX = e.clientX;
+        startY = e.clientY;
+        dragStartOffset = offset;
+        vp.classList.add('is-dragging');
+      });
+
+      function onMove(e) {
+        if (!dragging) return;
+        var dx = e.clientX - startX;
+        var dy = e.clientY - startY;
+        if (horizontalLock === null && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+          horizontalLock = Math.abs(dx) >= Math.abs(dy);
+        }
+        if (horizontalLock === false) {
+          dragging = false;
+          vp.classList.remove('is-dragging');
+          return;
+        }
+        if (horizontalLock) {
+          moved = Math.max(moved, Math.abs(dx));
+          offset = normalize(dragStartOffset + dx);
+        }
+      }
+
+      function onUp() {
+        if (!dragging) return;
+        dragging = false;
+        vp.classList.remove('is-dragging');
+        if (moved < 8) hovered = false;
+      }
+
+      window.addEventListener('pointermove', onMove, { passive: true });
+      window.addEventListener('pointerup', onUp);
+      loopCleanups.push(function () {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      });
+
+      vp.addEventListener('click', function (e) {
+        if (moved > 8) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        var card = e.target.closest('[data-loop-href]');
+        if (!card) return;
+        var href = card.getAttribute('data-loop-href');
+        if (!href) return;
+        e.preventDefault();
+        card.classList.add('is-zooming-out');
+        setTimeout(function () { global.location.hash = href; }, 165);
+      });
+
+      lastTs = performance.now();
+      tick(lastTs);
+    });
+  }
+
+  function refreshCatalogueGridOnly(scrollTopOfGrid) {
+    var grid = document.getElementById('pub-catalog-grid');
+    var pag = document.getElementById('pub-catalog-pagination');
+    var cnt = document.getElementById('pub-catalog-count');
+    if (!grid || !pag) return;
+
+    var res = getFilteredCatalogue();
+    var filtered = res.filtered;
+    var pageSize = 8;
+    var totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    if (catalogFilter.page > totalPages) catalogFilter.page = totalPages;
+    var slice = filtered.slice((catalogFilter.page - 1) * pageSize, catalogFilter.page * pageSize);
+
+    if (cnt) cnt.textContent = 'Showing arrived & live in-stock items (' + filtered.length + ' found)';
+    grid.innerHTML = slice.length
+      ? slice.map(function (item) { return renderProductCard(item, true); }).join('')
+      : '<div class="card" style="grid-column:1/-1;padding:28px;text-align:center;">No matching in-stock products found. Try clearing filters.</div>';
+    pag.innerHTML = global.MLCStore.renderPagination(filtered.length, pageSize, catalogFilter.page, 'data-pub-page');
+    bindProductCardClicks();
+    bindCataloguePaginationButtons();
+
+    if (scrollTopOfGrid) {
+      var anchor = document.getElementById('pub-catalog-grid') || document.getElementById('pub-catalog-top');
+      if (anchor) {
+        var y = Math.max(0, anchor.getBoundingClientRect().top + window.scrollY - 84);
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    }
+  }
+
+  function bindCataloguePaginationButtons() {
+    document.querySelectorAll('[data-pub-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        catalogFilter.page = Number(btn.getAttribute('data-pub-page')) || 1;
+        refreshCatalogueGridOnly(true);
+      });
+    });
+  }
+
   function bindEvents(routeType, param, rerender) {
+    if (routeType === 'home') {
+      requestAnimationFrame(initInteractiveLoops);
+    }
     var mobileBtn = document.getElementById('pub-mobile-menu-btn');
     var drawer = document.getElementById('pub-mobile-drawer');
     if (mobileBtn && drawer) {
@@ -655,14 +813,14 @@
       } else if (inputId === 'pub-sub-filter') {
         catalogFilter.subcategoryId = val;
         catalogFilter.page = 1;
-        rerender();
+        refreshCatalogueGridOnly(false);
       } else if (inputId === 'pub-brand-filter') {
         catalogFilter.brand = val;
         catalogFilter.page = 1;
-        rerender();
+        refreshCatalogueGridOnly(false);
       } else if (inputId === 'pub-sort-filter') {
         catalogFilter.sort = val;
-        rerender();
+        refreshCatalogueGridOnly(false);
       }
     });
 
@@ -752,7 +910,7 @@
         searchEl.addEventListener('input', function () {
           catalogFilter.search = searchEl.value;
           catalogFilter.page = 1;
-          rerender();
+          refreshCatalogueGridOnly(false);
         });
       }
       if (clearEl) {
@@ -766,15 +924,13 @@
         btn.addEventListener('click', function () {
           catalogFilter.maxPrice = btn.getAttribute('data-price');
           catalogFilter.page = 1;
-          rerender();
+          document.querySelectorAll('[data-price]').forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          refreshCatalogueGridOnly(false);
         });
       });
-      document.querySelectorAll('[data-pub-page]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          catalogFilter.page = Number(btn.getAttribute('data-pub-page')) || 1;
-          rerender();
-        });
-      });
+      bindCataloguePaginationButtons();
     }
   }
 

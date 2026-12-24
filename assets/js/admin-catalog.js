@@ -647,7 +647,9 @@
         addRowBtn.addEventListener('click', function () {
           var div = document.createElement('div');
           div.innerHTML = renderOrderRowHtml(global.MLCStore.getState().products, ordWrap.children.length);
-          ordWrap.appendChild(div.firstChild);
+          var rowEl = div.firstChild;
+          ordWrap.appendChild(rowEl);
+          if (global.MLCApp && global.MLCApp.upgradeSelects) global.MLCApp.upgradeSelects(rowEl);
         });
         ordWrap.addEventListener('click', function (e) {
           if (e.target.hasAttribute('data-rm-ord-row') && ordWrap.children.length > 1) {

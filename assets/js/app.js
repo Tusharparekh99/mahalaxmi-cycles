@@ -33,6 +33,96 @@
     setTimeout(function () { dismissToast(el); }, 4000);
   }
 
+  function upgradeNativeSelects(container) {
+    var scope = container || document;
+    var esc = global.MLCStore.escapeHtml;
+
+    function syncMenu(wrap, sel, trigger, labelEl) {
+      var opts = Array.prototype.slice.call(sel.options);
+      var selectedOpt = opts[sel.selectedIndex] || opts[0] || { value: '', text: 'Select' };
+      if (labelEl) labelEl.textContent = selectedOpt.text;
+      var menu = wrap.querySelector('.mlc-select-menu');
+      if (!menu) return;
+      menu.innerHTML = opts.map(function (o, idx) {
+        var isSel = idx === sel.selectedIndex;
+        return '<button type="button" class="mlc-select-option ' + (isSel ? 'is-selected' : '') + '" data-native-idx="' + idx + '"><span>' + esc(o.text) + '</span>' + (isSel ? '<span>✓</span>' : '') + '</button>';
+      }).join('');
+      menu.querySelectorAll('.mlc-select-option').forEach(function (optBtn) {
+        optBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var idx = Number(optBtn.getAttribute('data-native-idx'));
+          sel.selectedIndex = idx;
+          wrap.classList.remove('is-open');
+          trigger.setAttribute('aria-expanded', 'false');
+          syncMenu(wrap, sel, trigger, labelEl);
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
+    }
+
+    scope.querySelectorAll('select.select').forEach(function (sel) {
+      if (sel.dataset.mlcUpgraded === '1') return;
+      sel.dataset.mlcUpgraded = '1';
+      sel.classList.add('mlc-native-hidden');
+
+      var wrap = document.createElement('div');
+      wrap.className = 'mlc-select';
+      if (sel.style.width) wrap.style.width = sel.style.width;
+      if (sel.style.maxWidth) wrap.style.maxWidth = sel.style.maxWidth;
+
+      wrap.innerHTML =
+        '<button type="button" class="mlc-select-trigger" aria-haspopup="listbox" aria-expanded="false">' +
+        '  <span class="mlc-select-label"></span>' +
+        '  <svg class="mlc-select-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.5L10 12.5L15 7.5"/></svg>' +
+        '</button>' +
+        '<div class="mlc-select-menu" role="listbox"></div>';
+
+      sel.parentNode.insertBefore(wrap, sel.nextSibling);
+
+      var trigger = wrap.querySelector('.mlc-select-trigger');
+      var labelEl = wrap.querySelector('.mlc-select-label');
+      syncMenu(wrap, sel, trigger, labelEl);
+
+      trigger.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var wasOpen = wrap.classList.contains('is-open');
+        document.querySelectorAll('.mlc-select.is-open').forEach(function (other) {
+          other.classList.remove('is-open');
+          var t = other.querySelector('.mlc-select-trigger');
+          if (t) t.setAttribute('aria-expanded', 'false');
+        });
+        if (!wasOpen) {
+          wrap.classList.add('is-open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      if ('MutationObserver' in window) {
+        var mo = new MutationObserver(function () { syncMenu(wrap, sel, trigger, labelEl); });
+        mo.observe(sel, { childList: true });
+      }
+    });
+  }
+
+  function syncTabScrollUI() {
+    document.querySelectorAll('.tabs, .pos-cat-strip').forEach(function (strip) {
+      var activeBtn = strip.querySelector('.tab-btn.active');
+      if (activeBtn && strip.scrollWidth > strip.clientWidth) {
+        var targetLeft = activeBtn.offsetLeft - (strip.clientWidth / 2) + (activeBtn.clientWidth / 2);
+        strip.scrollLeft = Math.max(0, targetLeft);
+      }
+    });
+    document.querySelectorAll('[data-tabs-scroll]').forEach(function (arrow) {
+      arrow.addEventListener('click', function () {
+        var wrap = arrow.closest('.tabs-bar-wrap');
+        var strip = wrap ? wrap.querySelector('.tabs') : null;
+        if (!strip) return;
+        var dir = Number(arrow.getAttribute('data-tabs-scroll')) || 1;
+        strip.scrollBy({ left: dir * 150, behavior: 'smooth' });
+      });
+    });
+  }
+
   function openModal(title, bodyHtml, large) {
     var root = document.getElementById('modal-root');
     if (!root) return;
@@ -42,6 +132,7 @@
       '  <div class="modal-body">' + bodyHtml + '</div>' +
       '</div>';
     root.classList.remove('hidden');
+    upgradeNativeSelects(root);
   }
 
   function closeModal() {
@@ -95,42 +186,12 @@
     if (loader) loader.classList.add('hidden');
   }
 
-  var revealObserver = null;
   function initScrollReveal(instant) {
-    if (revealObserver) revealObserver.disconnect();
-    var isAdminPage = document.body.classList.contains('is-admin');
-    var nodes = isAdminPage
-      ? document.querySelectorAll('[data-reveal]')
-      : document.querySelectorAll('[data-reveal], main .card:not(.loop-item .card), .pub-section .section-head, .hero-grid > div');
-    nodes.forEach(function (el, idx) {
-      if (!el.hasAttribute('data-reveal')) el.setAttribute('data-reveal', '');
-      el.style.setProperty('--reveal-delay', ((idx % 4) * 35) + 'ms');
-      if (instant || isAdminPage) el.classList.add('revealed');
-    });
-    if (instant || isAdminPage) return;
-
-    if (!('IntersectionObserver' in window)) {
-      nodes.forEach(function (el) { el.classList.add('revealed'); });
-      return;
+    // Lightweight single entrance without scroll-time card hiding so mobile scrolling stays 60fps
+    var mainEl = document.querySelector('main');
+    if (mainEl && !instant) {
+      mainEl.classList.add('page-enter');
     }
-
-    revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('revealed');
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
-
-    nodes.forEach(function (el) {
-      var rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.96) {
-        requestAnimationFrame(function () { el.classList.add('revealed'); });
-      } else {
-        revealObserver.observe(el);
-      }
-    });
   }
 
   function parseHash() {
@@ -213,7 +274,6 @@
       skipNextProductReveal = false;
       root.innerHTML = global.MLCPublic.renderCatalogue(null);
       global.MLCPublic.bindEvents('products', null, rerender);
-      if (!isInternalRerender && !returningFromDetails) renderSkeletonGrid('pub-catalog-grid', 4);
       initScrollReveal(!!isInternalRerender || returningFromDetails);
       restoreFocus();
       return;
@@ -222,7 +282,6 @@
       document.body.classList.remove('is-admin');
       root.innerHTML = global.MLCPublic.renderCatalogue(decodeURIComponent(p[1]));
       global.MLCPublic.bindEvents('category', p[1], rerender);
-      if (!isInternalRerender) renderSkeletonGrid('pub-catalog-grid', 4);
       initScrollReveal(!!isInternalRerender);
       restoreFocus();
       return;
@@ -365,7 +424,9 @@
       if (moduleKind === 'pos') global.MLCAdminPOS.bindEvents(section, rerender);
       if (moduleKind === 'repairs') global.MLCAdminRepairs.bindEvents(section, rerender);
       if (moduleKind === 'finance') global.MLCAdminFinance.bindEvents(section, rerender);
-      initScrollReveal(!!isInternalRerender);
+      upgradeNativeSelects(root);
+      syncTabScrollUI();
+      initScrollReveal(true);
       restoreFocus();
     }
   }
@@ -405,6 +466,9 @@
         if (t) t.setAttribute('aria-expanded', 'false');
       });
     }
+    if (e.target.closest('.pagination-pages .btn') && document.body.classList.contains('is-admin')) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     if (e.target.closest('[data-action="toggle-theme"]')) {
       toggleTheme();
     }
@@ -443,6 +507,7 @@
     openModal: openModal,
     closeModal: closeModal,
     showLoader: showLoader,
+    upgradeSelects: upgradeNativeSelects,
     navigateBackToCatalogue: navigateBackToCatalogue,
     rerender: renderApp
   };

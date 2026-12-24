@@ -271,11 +271,15 @@
       '</div>' +
       '<div class="card">' +
       '  <div class="card-header">' +
-      '    <div class="tabs" style="border:none;margin:0;padding:0;">' +
-      '      <button type="button" class="tab-btn ' + (dashTab === 'sales' ? 'active' : '') + '" data-dash-tab="sales">Recent Sales</button>' +
-      '      <button type="button" class="tab-btn ' + (dashTab === 'repairs' ? 'active' : '') + '" data-dash-tab="repairs">Recent Repairs</button>' +
-      '      <button type="button" class="tab-btn ' + (dashTab === 'orders' ? 'active' : '') + '" data-dash-tab="orders">Supplier Orders</button>' +
-      '      <button type="button" class="tab-btn ' + (dashTab === 'customers' ? 'active' : '') + '" data-dash-tab="customers">Recent Customers</button>' +
+      '    <div class="tabs-bar-wrap">' +
+      '      <button type="button" class="tabs-scroll-btn" data-tabs-scroll="-1" aria-label="Previous tabs">‹</button>' +
+      '      <div class="tabs" style="border:none;margin:0;padding:0;">' +
+      '        <button type="button" class="tab-btn ' + (dashTab === 'sales' ? 'active' : '') + '" data-dash-tab="sales">Recent Sales</button>' +
+      '        <button type="button" class="tab-btn ' + (dashTab === 'repairs' ? 'active' : '') + '" data-dash-tab="repairs">Recent Repairs</button>' +
+      '        <button type="button" class="tab-btn ' + (dashTab === 'orders' ? 'active' : '') + '" data-dash-tab="orders">Supplier Orders</button>' +
+      '        <button type="button" class="tab-btn ' + (dashTab === 'customers' ? 'active' : '') + '" data-dash-tab="customers">Recent Customers</button>' +
+      '      </div>' +
+      '      <button type="button" class="tabs-scroll-btn" data-tabs-scroll="1" aria-label="More tabs">›</button>' +
       '    </div>' +
       '  </div>' +
       '  <div class="card-body table-wrap">' + recentHtml + '</div>' +

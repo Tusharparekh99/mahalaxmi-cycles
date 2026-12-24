@@ -23,10 +23,14 @@
     return (
       '<div class="page-header"><div><h1 class="page-title">Repair &amp; Service Management</h1><p class="page-sub">Bicycles, Tricycles &amp; Gas Stoves — track status, spares, optional advance &amp; billing</p></div>' +
       '<div class="page-header-actions"><a href="#/admin/repair-new" class="btn btn-primary">+ New Repair Job</a></div></div>' +
-      '<div class="tabs" style="border:none;padding-bottom:4px;">' +
+      '<div class="tabs-bar-wrap">' +
+      '  <button type="button" class="tabs-scroll-btn" data-tabs-scroll="-1" aria-label="Previous statuses">‹</button>' +
+      '  <div class="tabs" style="border:none;padding-bottom:4px;">' +
       ['All', 'Received', 'Repair In Progress', 'Waiting for Spare Parts', 'Repair Completed', 'Ready for Delivery', 'Delivered'].map(function (s) {
         return '<button type="button" class="tab-btn ' + (repairStatusFilter === s ? 'active' : '') + '" data-rep-filter="' + esc(s) + '">' + esc(s) + '</button>';
       }).join('') +
+      '  </div>' +
+      '  <button type="button" class="tabs-scroll-btn" data-tabs-scroll="1" aria-label="More statuses">›</button>' +
       '</div>' +
       '<div class="card table-wrap">' +
       '  <table class="table table-responsive-cards">' +

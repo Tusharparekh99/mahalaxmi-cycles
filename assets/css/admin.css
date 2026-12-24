@@ -373,6 +373,28 @@
   align-items: start;
 }
 
+.pos-cat-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 767px) {
+  .pos-cat-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .pos-cat-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .pos-cat-strip .tab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
 .pos-product-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
@@ -495,6 +517,18 @@
 }
 
 /* Tabs */
+.tabs-bar-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.tabs-scroll-btn {
+  display: none;
+}
+
 .tabs {
   display: flex;
   gap: 6px;
@@ -504,18 +538,37 @@
   padding-bottom: 8px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .tabs {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    flex: 1;
+    min-width: 0;
   }
   .tabs::-webkit-scrollbar {
     display: none;
   }
   .tab-btn {
     flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .tabs-scroll-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+    cursor: pointer;
+    margin-bottom: 10px;
   }
 }
 
