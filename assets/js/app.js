@@ -181,15 +181,10 @@
     }
   }
 
-  function hideAppLoadSpinner() {
-    var loader = document.getElementById('bicycle-loader');
-    if (loader) loader.classList.add('hidden');
-  }
-
   function initScrollReveal(instant) {
-    // Lightweight single entrance without scroll-time card hiding so mobile scrolling stays 60fps
+    // Keep page consistent on refresh; subtle opacity-only fade on deliberate tab/route switches
     var mainEl = document.querySelector('main');
-    if (mainEl && !instant) {
+    if (mainEl && !instant && !document.body.classList.contains('is-initial-load')) {
       mainEl.classList.add('page-enter');
     }
   }
@@ -206,10 +201,20 @@
     if (!el) return;
     var txt = el.querySelector('.loader-text');
     if (txt && text) txt.textContent = text;
-    el.classList.remove('hidden');
+    el.classList.remove('hidden', 'is-fading');
     if (ms) {
-      setTimeout(function () { el.classList.add('hidden'); }, ms);
+      setTimeout(function () { hideAppLoadSpinner(); }, ms);
     }
+  }
+
+  function hideAppLoadSpinner() {
+    var loader = document.getElementById('bicycle-loader');
+    if (!loader || loader.classList.contains('hidden')) return;
+    loader.classList.add('is-fading');
+    setTimeout(function () {
+      loader.classList.add('hidden');
+      loader.classList.remove('is-fading');
+    }, 220);
   }
 
   function renderSkeletonGrid(targetId, count) {
@@ -486,15 +491,17 @@
   });
 
   document.addEventListener('DOMContentLoaded', function () {
+    document.body.classList.add('is-initial-load');
     initTheme();
     initIntroAndLoader();
     initScrollProgress();
-    renderApp();
+    renderApp(true);
+    document.body.classList.remove('is-initial-load');
 
     if (document.readyState === 'complete') {
-      hideAppLoadSpinner();
+      setTimeout(hideAppLoadSpinner, 120);
     } else {
-      window.addEventListener('load', hideAppLoadSpinner, { once: true });
+      window.addEventListener('load', function () { setTimeout(hideAppLoadSpinner, 120); }, { once: true });
     }
 
     if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {

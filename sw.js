@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mahalaxmi-cycles-v3';
+const CACHE_NAME = 'mahalaxmi-cycles-v4';
 const ASSETS = [
   './',
   './index.html',
