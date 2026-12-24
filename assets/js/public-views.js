@@ -603,33 +603,35 @@
         ev.stopPropagation();
         var wasOpen = wrap.classList.contains('is-open');
         if (global.MLCApp && global.MLCApp.closeAllSelects) global.MLCApp.closeAllSelects();
-        else {
-          document.querySelectorAll('.mlc-select.is-open').forEach(function (other) {
-            other.classList.remove('is-open');
-            var t = other.querySelector('.mlc-select-trigger');
-            if (t) t.setAttribute('aria-expanded', 'false');
-          });
-        }
         if (!wasOpen) {
-          if (global.MLCApp && global.MLCApp.positionSelectMenu) global.MLCApp.positionSelectMenu(wrap);
-          wrap.classList.add('is-open');
-          trigger.setAttribute('aria-expanded', 'true');
+          if (global.MLCApp && global.MLCApp.openSelectMenu) {
+            global.MLCApp.openSelectMenu(wrap);
+          } else {
+            wrap.classList.add('is-open');
+            trigger.setAttribute('aria-expanded', 'true');
+          }
         }
       });
 
-      wrap.querySelectorAll('.mlc-select-option').forEach(function (optBtn) {
-        optBtn.addEventListener('click', function (ev) {
-          ev.stopPropagation();
-          var val = optBtn.getAttribute('data-select-val');
-          hiddenInp.value = val;
-          if (labelEl) labelEl.textContent = optBtn.querySelector('span').textContent;
-          wrap.querySelectorAll('.mlc-select-option').forEach(function (o) { o.classList.remove('is-selected'); });
-          optBtn.classList.add('is-selected');
-          wrap.classList.remove('is-open');
-          trigger.setAttribute('aria-expanded', 'false');
-          if (onPick) onPick(hiddenInp.id, val);
+      var menuEl = wrap._mlcMenu || wrap.querySelector('.mlc-select-menu');
+      if (menuEl) {
+        menuEl.querySelectorAll('.mlc-select-option').forEach(function (optBtn) {
+          optBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            var val = optBtn.getAttribute('data-select-val');
+            hiddenInp.value = val;
+            if (labelEl) labelEl.textContent = optBtn.querySelector('span').textContent;
+            menuEl.querySelectorAll('.mlc-select-option').forEach(function (o) { o.classList.remove('is-selected'); });
+            optBtn.classList.add('is-selected');
+            if (global.MLCApp && global.MLCApp.closeAllSelects) global.MLCApp.closeAllSelects();
+            else {
+              wrap.classList.remove('is-open');
+              trigger.setAttribute('aria-expanded', 'false');
+            }
+            if (onPick) onPick(hiddenInp.id, val);
+          });
         });
-      });
+      }
     });
   }
 

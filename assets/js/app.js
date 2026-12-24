@@ -33,16 +33,31 @@
     setTimeout(function () { dismissToast(el); }, 4000);
   }
 
+  function getSelectMenu(wrap) {
+    if (!wrap) return null;
+    var menu = wrap._mlcMenu || wrap.querySelector('.mlc-select-menu');
+    if (menu) {
+      wrap._mlcMenu = menu;
+      menu._mlcWrap = wrap;
+    }
+    return menu;
+  }
+
   function positionSelectMenu(wrap) {
-    var trigger = wrap.querySelector('.mlc-select-trigger');
-    var menu = wrap.querySelector('.mlc-select-menu');
+    var trigger = wrap ? wrap.querySelector('.mlc-select-trigger') : null;
+    var menu = getSelectMenu(wrap);
     if (!trigger || !menu) return;
+    if (menu.parentNode !== document.body) {
+      document.body.appendChild(menu);
+    }
     var rect = trigger.getBoundingClientRect();
+    var width = Math.min(Math.max(rect.width, 140), window.innerWidth - 16);
+    var left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
     var spaceBelow = window.innerHeight - rect.bottom - 12;
     var spaceAbove = rect.top - 12;
     var openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
-    menu.style.left = Math.max(8, rect.left) + 'px';
-    menu.style.width = Math.min(rect.width, window.innerWidth - 16) + 'px';
+    menu.style.left = left + 'px';
+    menu.style.width = width + 'px';
     if (openUp) {
       menu.style.top = 'auto';
       menu.style.bottom = (window.innerHeight - rect.top + 6) + 'px';
@@ -57,11 +72,38 @@
   }
 
   function closeAllSelects() {
+    document.querySelectorAll('.mlc-select-menu.is-open').forEach(function (menu) {
+      menu.classList.remove('is-open');
+      var home = menu._mlcWrap;
+      if (menu.parentNode === document.body) {
+        if (home && home.isConnected) home.appendChild(menu);
+        else menu.remove();
+      }
+    });
     document.querySelectorAll('.mlc-select.is-open').forEach(function (other) {
       other.classList.remove('is-open');
       var t = other.querySelector('.mlc-select-trigger');
       if (t) t.setAttribute('aria-expanded', 'false');
+      var m = other._mlcMenu;
+      if (m) {
+        m.classList.remove('is-open');
+        if (m.parentNode === document.body) {
+          if (other.isConnected) other.appendChild(m);
+          else m.remove();
+        }
+      }
     });
+  }
+
+  function openSelectMenu(wrap) {
+    if (!wrap) return;
+    var trigger = wrap.querySelector('.mlc-select-trigger');
+    var menu = getSelectMenu(wrap);
+    if (!trigger || !menu) return;
+    positionSelectMenu(wrap);
+    wrap.classList.add('is-open');
+    menu.classList.add('is-open');
+    trigger.setAttribute('aria-expanded', 'true');
   }
 
   function upgradeNativeSelects(container) {
@@ -72,7 +114,7 @@
       var opts = Array.prototype.slice.call(sel.options);
       var selectedOpt = opts[sel.selectedIndex] || opts[0] || { value: '', text: 'Select' };
       if (labelEl) labelEl.textContent = selectedOpt.text;
-      var menu = wrap.querySelector('.mlc-select-menu');
+      var menu = getSelectMenu(wrap);
       if (!menu) return;
       menu.innerHTML = opts.map(function (o, idx) {
         var isSel = idx === sel.selectedIndex;
@@ -83,8 +125,7 @@
           ev.stopPropagation();
           var idx = Number(optBtn.getAttribute('data-native-idx'));
           sel.selectedIndex = idx;
-          wrap.classList.remove('is-open');
-          trigger.setAttribute('aria-expanded', 'false');
+          closeAllSelects();
           syncMenu(wrap, sel, trigger, labelEl);
           sel.dispatchEvent(new Event('change', { bubbles: true }));
         });
@@ -119,9 +160,7 @@
         var wasOpen = wrap.classList.contains('is-open');
         closeAllSelects();
         if (!wasOpen) {
-          positionSelectMenu(wrap);
-          wrap.classList.add('is-open');
-          trigger.setAttribute('aria-expanded', 'true');
+          openSelectMenu(wrap);
         }
       });
 
@@ -152,6 +191,7 @@
   }
 
   function openModal(title, bodyHtml, large) {
+    closeAllSelects();
     var root = document.getElementById('modal-root');
     if (!root) return;
     root.innerHTML =
@@ -164,6 +204,7 @@
   }
 
   function closeModal() {
+    closeAllSelects();
     var root = document.getElementById('modal-root');
     if (!root) return;
     root.classList.add('hidden');
@@ -277,6 +318,7 @@
   }
 
   function renderApp(isInternalRerender) {
+    closeAllSelects();
     var root = document.getElementById('app-root');
     if (!root) return;
     var activeId = document.activeElement ? document.activeElement.id : '';
@@ -476,6 +518,7 @@
   }
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeAllSelects();
     if (!isPhoneInput(e.target)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var allowed = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'];
@@ -494,12 +537,8 @@
   });
 
   document.addEventListener('click', function (e) {
-    if (!e.target.closest('.mlc-select')) {
-      document.querySelectorAll('.mlc-select.is-open').forEach(function (sel) {
-        sel.classList.remove('is-open');
-        var t = sel.querySelector('.mlc-select-trigger');
-        if (t) t.setAttribute('aria-expanded', 'false');
-      });
+    if (!e.target.closest('.mlc-select') && !e.target.closest('.mlc-select-menu')) {
+      closeAllSelects();
     }
     if (e.target.closest('.pagination-pages .btn') && document.body.classList.contains('is-admin')) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -552,6 +591,7 @@
     showLoader: showLoader,
     upgradeSelects: upgradeNativeSelects,
     positionSelectMenu: positionSelectMenu,
+    openSelectMenu: openSelectMenu,
     closeAllSelects: closeAllSelects,
     navigateBackToCatalogue: navigateBackToCatalogue,
     rerender: renderApp

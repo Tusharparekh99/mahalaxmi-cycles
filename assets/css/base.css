@@ -361,7 +361,8 @@ textarea {
   pointer-events: none !important;
 }
 
-.mlc-select.is-open .mlc-select-menu {
+.mlc-select.is-open .mlc-select-menu,
+.mlc-select-menu.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
@@ -871,7 +872,7 @@ textarea {
 
 @keyframes fallDownIn {
   from { opacity: 0; transform: translateY(-18px); }
-  to   { opacity: 1; transform: translateY(0); }
+  to   { opacity: 1; transform: none; }
 }
 
 .detail-reveal {
