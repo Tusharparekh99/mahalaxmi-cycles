@@ -29,8 +29,8 @@ export default function ProductDetailsPage() {
               ) : publicError ? (
                 <>
                   <h2>Unable to Load Product</h2>
-                  <p className="muted">{publicError}</p>
-                  <button type="button" className="btn btn-primary" onClick={refreshPublic}>Retry Connection</button>
+                  <p className="muted">Please try again in a moment.</p>
+                  <button type="button" className="btn btn-primary" onClick={refreshPublic}>Try Again</button>
                 </>
               ) : (
                 <>

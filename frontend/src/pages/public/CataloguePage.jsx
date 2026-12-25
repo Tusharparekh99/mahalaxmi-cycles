@@ -91,7 +91,7 @@ export default function CataloguePage() {
                 {loadingPublic
                   ? 'Loading live in-stock catalogue...'
                   : publicError
-                    ? 'Unable to connect to store server'
+                    ? 'Catalogue temporarily unavailable'
                     : `Showing arrived & live in-stock items (${filtered.length} found)`}
               </p>
             </div>
@@ -164,8 +164,8 @@ export default function CataloguePage() {
               </div>
             ) : publicError ? (
               <div className="card" style={{ gridColumn: '1 / -1', padding: 28, textAlign: 'center' }}>
-                <p style={{ margin: '0 0 12px' }}>Unable to reach store server ({publicError}). If the backend is waking up, please wait a few seconds and retry.</p>
-                <button type="button" className="btn btn-primary btn-sm" onClick={refreshPublic}>Retry Connection</button>
+                <p style={{ margin: '0 0 12px' }}>Unable to load products right now. Please try again in a moment.</p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={refreshPublic}>Try Again</button>
               </div>
             ) : publicData.products.length === 0 ? (
               <div className="card" style={{ gridColumn: '1 / -1', padding: 28, textAlign: 'center' }}>

@@ -219,8 +219,8 @@ export default function HomePage() {
               </InteractiveLoop>
             ) : publicError ? (
               <div className="card" style={{ padding: 20, textAlign: 'center' }}>
-                <p style={{ margin: '0 0 12px' }}>Unable to load categories right now ({publicError}). If the server was sleeping, wait a few seconds and retry.</p>
-                <button type="button" className="btn btn-primary btn-sm" onClick={refreshPublic}>Retry Connection</button>
+                <p style={{ margin: '0 0 12px' }}>Unable to load categories right now.</p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={refreshPublic}>Try Again</button>
               </div>
             ) : loadingPublic ? (
               <div className="card" style={{ padding: 20, textAlign: 'center' }}>Loading product categories...</div>
@@ -249,8 +249,8 @@ export default function HomePage() {
               </InteractiveLoop>
             ) : publicError ? (
               <div className="card" style={{ padding: 20, textAlign: 'center' }}>
-                <p style={{ margin: '0 0 12px' }}>Unable to load live stock right now ({publicError}).</p>
-                <button type="button" className="btn btn-primary btn-sm" onClick={refreshPublic}>Retry Connection</button>
+                <p style={{ margin: '0 0 12px' }}>Unable to load products right now.</p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={refreshPublic}>Try Again</button>
               </div>
             ) : loadingPublic ? (
               <div className="card" style={{ padding: 20, textAlign: 'center' }}>Loading arrived products...</div>

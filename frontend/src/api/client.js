@@ -33,7 +33,7 @@ async function request(path, options = {}) {
       headers
     });
   } catch (networkErr) {
-    const err = new Error('Unable to reach server (Failed to fetch). Check backend URL or CORS settings.');
+    const err = new Error('Unable to connect to the server. Please try again in a moment.');
     err.status = 0;
     throw err;
   }
