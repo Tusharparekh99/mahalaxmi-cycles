@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: mahalaxmi-cycles-backend
+  jmx:
+    enabled: false
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb://localhost:27017/mahalaxmi_cycles}
