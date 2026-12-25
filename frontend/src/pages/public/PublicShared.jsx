@@ -191,8 +191,8 @@ export function ContactBlock() {
           </div>
         </div>
 
-        <form className="card" onSubmit={handleSubmit} noValidate style={{ padding: 20 }}>
-          <h3 style={{ margin: '0 0 12px', fontSize: 18 }}>Send an Enquiry</h3>
+        <form className="card" onSubmit={handleSubmit} noValidate style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <h3 style={{ margin: 0, fontSize: 18 }}>Send an Enquiry</h3>
           <div className="form-grid">
             <div className="form-group">
               <label className="form-label">Your Name *</label>
@@ -210,12 +210,12 @@ export function ContactBlock() {
               <label className="form-label">Enquiry About</label>
               <CustomSelect value={topic} options={topics} onChange={setTopic} />
             </div>
-            <div className="form-group full">
-              <label className="form-label">Message *</label>
-              <textarea className="textarea" value={message} onChange={(e) => setMessage(e.target.value)} required placeholder="Tell us what you are looking for..." />
-            </div>
           </div>
-          <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+          <div className="form-group" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <label className="form-label">Message *</label>
+            <textarea className="textarea" style={{ flex: 1, minHeight: 140 }} value={message} onChange={(e) => setMessage(e.target.value)} required placeholder="Tell us what you are looking for..." />
+          </div>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button type="submit" disabled={submitting} className="btn btn-primary">{submitting ? 'Sending...' : 'Submit Enquiry'}</button>
             <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">Chat on WhatsApp</a>
           </div>
