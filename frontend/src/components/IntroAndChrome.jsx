@@ -11,8 +11,8 @@ export function IntroOverlay() {
     const t = setTimeout(() => {
       setFading(true);
       sessionStorage.setItem('mlc_intro_seen', '1');
-      setTimeout(() => setHidden(true), 420);
-    }, 2050);
+      setTimeout(() => setHidden(true), 320);
+    }, 1750);
     return () => clearTimeout(t);
   }, [hidden]);
 
