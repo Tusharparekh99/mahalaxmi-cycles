@@ -6,12 +6,36 @@ import { ProductCard } from './PublicShared';
 import { useApp } from '../../context/AppContext';
 import { buildWhatsAppUrl, formatINRCompact } from '../../utils/format';
 import { useScrollReveal } from '../../utils/scrollReveal';
+import { usePageSeo } from '../../utils/seo';
 
 export default function ProductDetailsPage() {
   const { productId } = useParams();
   const { publicData, loadingPublic, publicError, refreshPublic } = useApp();
   const s = publicData.settings;
   const p = publicData.products.find((item) => item.id === productId);
+
+  usePageSeo(p ? {
+    title: `${p.name} (${p.brand}) — MahaLaxmi Cycles Adalaj`,
+    description: `${p.name} by ${p.brand} (${p.code}) at ₹${p.sellingPrice}. ${p.description || 'Available at MahaLaxmi Cycles, Adalaj, Gandhinagar.'}`,
+    path: `/product/${encodeURIComponent(p.id)}`,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: p.name,
+      sku: p.code,
+      brand: { '@type': 'Brand', name: p.brand },
+      description: p.description,
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'INR',
+        price: Number(p.sellingPrice),
+        availability: Number(p.stock) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'
+      }
+    }
+  } : {
+    title: 'Product Details — MahaLaxmi Cycles',
+    path: `/product/${encodeURIComponent(productId || '')}`
+  });
 
   useScrollReveal([productId]);
 

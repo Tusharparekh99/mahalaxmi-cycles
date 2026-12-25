@@ -6,6 +6,7 @@ import { ContactBlock, ProductCard, ServicesCards, TrustBadges } from './PublicS
 import { useApp } from '../../context/AppContext';
 import { useScrollReveal } from '../../utils/scrollReveal';
 import { buildWhatsAppUrl } from '../../utils/format';
+import { usePageSeo } from '../../utils/seo';
 
 function InteractiveLoop({ children, speed = 32, ariaLabel }) {
   const vpRef = useRef(null);
@@ -153,6 +154,11 @@ function InteractiveLoop({ children, speed = 32, ariaLabel }) {
 export default function HomePage() {
   const { publicData, loadingPublic, publicError, refreshPublic } = useApp();
   const s = publicData.settings;
+  usePageSeo({
+    title: `${s.shopName} | Bicycles, Tricycles, Gas Stoves & Repair Services in Adalaj, Gandhinagar`,
+    description: `${s.shopName} (${s.address}) — shop Bicycles, Kids Tricycles, ISI Gas Stoves, genuine spare parts, accessories & reliable repair services.`,
+    path: '/'
+  });
   const activeCats = [...publicData.categories].filter((c) => c.active).sort((a, b) => a.order - b.order);
   const pubProducts = publicData.products;
 

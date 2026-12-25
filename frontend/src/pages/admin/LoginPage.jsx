@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogoSvg, ThemeIconSvg } from '../../components/SvgArt';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../api/client';
+import { usePageSeo } from '../../utils/seo';
 
 export default function LoginPage() {
   const { publicData, login, toast, toggleTheme, openModal } = useApp();
+  usePageSeo({ title: 'Admin Login — MahaLaxmi Cycles', path: '/admin/login', noindex: true });
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');

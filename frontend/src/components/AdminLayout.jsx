@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BrandLogoSvg, ThemeIconSvg } from './SvgArt';
 import { useApp } from '../context/AppContext';
 import { formatINRCompact } from '../utils/format';
+import { usePageSeo } from '../utils/seo';
 
 export default function AdminLayout({ activeSection, children }) {
   const { adminData, adminUser, logout, toggleTheme } = useApp();
+  usePageSeo({ title: 'Admin Dashboard — MahaLaxmi Cycles', path: '/admin', noindex: true });
   const navigate = useNavigate();
   const [searchQ, setSearchQ] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);

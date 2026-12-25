@@ -6,6 +6,7 @@ import Pagination from '../../components/Pagination';
 import { ProductCard } from './PublicShared';
 import { useApp } from '../../context/AppContext';
 import { useScrollReveal } from '../../utils/scrollReveal';
+import { usePageSeo } from '../../utils/seo';
 
 export default function CataloguePage() {
   const { categoryId: routeCatId } = useParams();
@@ -40,6 +41,14 @@ export default function CataloguePage() {
 
   const activeCats = useMemo(() => [...publicData.categories].filter((c) => c.active).sort((a, b) => a.order - b.order), [publicData.categories]);
   const selectedCat = activeCats.find((c) => c.id === categoryId);
+
+  usePageSeo({
+    title: selectedCat ? `${selectedCat.name} — MahaLaxmi Cycles Adalaj` : 'Product Catalogue — MahaLaxmi Cycles Adalaj, Gandhinagar',
+    description: selectedCat
+      ? `Browse ${selectedCat.name} at MahaLaxmi Cycles, Adalaj, Gandhinagar. ${selectedCat.description || 'Quality retail products & genuine spare parts.'}`
+      : 'Explore Bicycles, Kids Tricycles, Gas Stoves, Accessories & Genuine Spare Parts in stock at MahaLaxmi Cycles, Adalaj, Gandhinagar.',
+    path: routeCatId ? `/category/${encodeURIComponent(routeCatId)}` : '/products'
+  });
   const subcats = selectedCat ? (selectedCat.subcategories || []).filter((sc) => sc.active) : [];
   const brands = useMemo(() => Array.from(new Set(publicData.products.map((p) => p.brand))).sort(), [publicData.products]);
 
