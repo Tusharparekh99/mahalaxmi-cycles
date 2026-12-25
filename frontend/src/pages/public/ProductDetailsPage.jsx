@@ -67,7 +67,13 @@ export default function ProductDetailsPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   <span className="badge badge-info">{cat?.name || 'Retail'}{sub ? ` / ${sub.name}` : ''}</span>
-                  <span className="badge badge-success">Available in Store ({p.stock} {p.unit})</span>
+                  {Number(p.stock) <= 0 ? (
+                    <span className="badge badge-danger">Out of Stock</span>
+                  ) : Number(p.stock) <= Number(p.minStock) ? (
+                    <span className="badge badge-warning">Few Left</span>
+                  ) : (
+                    <span className="badge badge-success">In Stock</span>
+                  )}
                 </div>
                 <h1 style={{ margin: 0, fontSize: 26 }}>{p.name}</h1>
                 <div className="muted">Brand: <strong>{p.brand}</strong> &bull; Product Code: <strong>{p.code}</strong></div>

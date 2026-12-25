@@ -12,7 +12,11 @@ export function ProductCard({ p, categories, isLoopCard = false }) {
 
   const cat = categories.find((c) => c.id === p.categoryId);
   const sub = cat?.subcategories?.find((s) => s.id === p.subcategoryId);
-  const fewLeft = Number(p.stock) <= Number(p.minStock);
+  const stockNum = Number(p.stock);
+  const outOfStock = stockNum <= 0;
+  const fewLeft = !outOfStock && stockNum <= Number(p.minStock);
+  const stockLabel = outOfStock ? 'Out of Stock' : (fewLeft ? 'Few Left' : 'In Stock');
+  const stockBadge = outOfStock ? 'badge-danger' : (fewLeft ? 'badge-warning' : 'badge-success');
 
   const openDetails = (e) => {
     e.preventDefault();
@@ -28,8 +32,8 @@ export function ProductCard({ p, categories, isLoopCard = false }) {
     >
       <div className="product-img-box">
         <ProductArtSvg type={p.artType} imageUrl={p.imageUrls?.[0]} />
-        <span className={`badge ${fewLeft ? 'badge-warning' : 'badge-success'} product-stock-pill`}>
-          {fewLeft ? `Few Left (${p.stock})` : `In Stock (${p.stock})`}
+        <span className={`badge ${stockBadge} product-stock-pill`}>
+          {stockLabel}
         </span>
       </div>
       <div className="product-body">
@@ -102,7 +106,8 @@ export function ContactBlock() {
   const { publicData, toast } = useApp();
   const s = publicData.settings;
   const waUrl = buildWhatsAppUrl(s.whatsapp, 'Hello MahaLaxmi Cycles, I would like to enquire.');
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.mapsQuery || s.address)}`;
+  const storeLocationLink = 'https://maps.app.goo.gl/PPTydEQFXieaaKRq7';
+  const mapEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(s.mapsQuery || s.address)}&z=16&output=embed`;
 
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
@@ -157,7 +162,7 @@ export function ContactBlock() {
   return (
     <>
       <div className="grid-2">
-        <div className="card" style={{ padding: 20 }}>
+        <div className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column' }}>
           <h3 style={{ margin: '0 0 12px', fontSize: 18 }}>Visit or Call {s.shopName}</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13.5 }}>
             <div><strong>Address:</strong> {s.address}</div>
@@ -166,9 +171,19 @@ export function ContactBlock() {
             <div><strong>Email:</strong> <a href={`mailto:${s.email}`} style={{ color: 'var(--blue-600)' }}>{s.email}</a></div>
             <div><strong>Business Hours:</strong> {s.hours}</div>
           </div>
-          <div style={{ marginTop: 16, padding: 14, borderRadius: 'var(--radius-sm)', background: 'var(--bg-subtle)', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 13, fontWeight: 600 }}>📍 Store Location on Google Maps</span>
-            <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">Open Maps</a>
+          <div style={{ marginTop: 16, padding: 12, borderRadius: 'var(--radius-sm)', background: 'var(--bg-subtle)', border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>📍 Store Location on Google Maps</span>
+              <a href={storeLocationLink} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">Open Maps</a>
+            </div>
+            <iframe
+              title={`${s.shopName} Store Location Map`}
+              src={mapEmbedUrl}
+              loading="lazy"
+              allowFullScreen
+              referrerPolicy="no-referrer-when-downgrade"
+              style={{ width: '100%', minHeight: 220, flex: 1, border: 0, borderRadius: 'var(--radius-sm)', background: 'var(--bg-surface)' }}
+            />
           </div>
         </div>
 

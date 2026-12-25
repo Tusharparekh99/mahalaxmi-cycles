@@ -106,10 +106,10 @@ export default function LoginPage() {
           </button>
         </div>
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <div style={{ width: 108, height: 72, margin: '0 auto 12px', color: 'var(--text-primary)' }}>
+          <div style={{ width: 128, height: 86, margin: '0 auto 12px', color: 'var(--text-primary)' }}>
             <BrandLogoSvg lightOnDark="auto" />
           </div>
-          <h1 style={{ margin: 0, fontSize: 'clamp(23px, 5vw, 27px)', fontWeight: 800, letterSpacing: '-0.02em' }}>{publicData.settings.shopName} Admin</h1>
+          <h1 style={{ margin: 0, fontSize: 'clamp(25px, 5.5vw, 30px)', fontWeight: 800, letterSpacing: '-0.02em' }}>{publicData.settings.shopName} Admin</h1>
           <p className="muted" style={{ margin: '6px 0 0', fontSize: 13.5 }}>Admin-Only Retail &amp; Workshop Login</p>
         </div>
         <form onSubmit={handleSubmit}>

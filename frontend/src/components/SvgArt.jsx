@@ -25,7 +25,13 @@ export function BrandLogoSvg({ lightOnDark }) {
       <path d="M52 24 L59 54 L32 54" stroke={stroke} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M46 20 L60 20" stroke={accent} strokeWidth="5" strokeLinecap="round" />
       <path d="M74 16 L84 16 L78 24" stroke={accent} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="59" cy="54" r="5" fill={accent} />
+      <g className="wheel-spin brand-wheel-spin">
+        <circle cx="59" cy="54" r="6.5" stroke={accent} strokeWidth="2.4" fill="none" />
+        <line x1="59" y1="41" x2="59" y2="67" stroke={accent} strokeWidth="3.2" strokeLinecap="round" />
+        <rect x="54.5" y="39" width="9" height="3.8" rx="1.6" fill={stroke} />
+        <rect x="54.5" y="65.2" width="9" height="3.8" rx="1.6" fill={stroke} />
+        <circle cx="59" cy="54" r="2.8" fill={stroke} />
+      </g>
     </svg>
   );
 }

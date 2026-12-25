@@ -25,15 +25,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  min-height: 66px;
+  min-height: 74px;
 }
 
 .brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   font-weight: 800;
-  font-size: 22px;
+  font-size: 25px;
   line-height: 1;
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -53,8 +53,8 @@
 }
 
 .brand-logo-box.public-brand-logo {
-  width: 52px;
-  height: 35px;
+  width: 62px;
+  height: 42px;
   border-radius: 0;
   background: transparent;
   color: var(--text-primary);
@@ -65,25 +65,25 @@
   height: 100%;
 }
 
-@media (max-width: 1100px) and (min-width: 961px) {
+@media (max-width: 1120px) and (min-width: 961px) {
   .brand-lockup {
-    font-size: 20px;
-    gap: 9px;
+    font-size: 21px;
+    gap: 10px;
   }
   .brand-logo-box.public-brand-logo {
-    width: 46px;
-    height: 31px;
+    width: 52px;
+    height: 35px;
   }
 }
 
 @media (max-width: 520px) {
   .brand-lockup {
-    font-size: 18.5px;
-    gap: 8px;
+    font-size: 20px;
+    gap: 9px;
   }
   .brand-logo-box.public-brand-logo {
-    width: 42px;
-    height: 28px;
+    width: 48px;
+    height: 32px;
   }
 }
 
