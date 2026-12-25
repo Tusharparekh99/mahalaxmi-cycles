@@ -10,7 +10,7 @@ import { useScrollReveal } from '../../utils/scrollReveal';
 export default function CataloguePage() {
   const { categoryId: routeCatId } = useParams();
   const navigate = useNavigate();
-  const { publicData } = useApp();
+  const { publicData, loadingPublic, publicError, refreshPublic } = useApp();
 
   const [search, setSearch] = useState(() => sessionStorage.getItem('mlc_cat_search') || '');
   const [categoryId, setCategoryId] = useState(() => routeCatId || sessionStorage.getItem('mlc_cat_id') || 'all');
@@ -87,7 +87,13 @@ export default function CataloguePage() {
           <div className="section-head">
             <div>
               <h1 className="section-title">{selectedCat ? `${selectedCat.name} Catalogue` : 'Product Catalogue'}</h1>
-              <p className="section-sub">Showing arrived &amp; live in-stock items ({filtered.length} found)</p>
+              <p className="section-sub">
+                {loadingPublic
+                  ? 'Loading live in-stock catalogue...'
+                  : publicError
+                    ? 'Unable to connect to store server'
+                    : `Showing arrived & live in-stock items (${filtered.length} found)`}
+              </p>
             </div>
             <button type="button" className="btn btn-outline btn-sm" onClick={handleReset}>Reset Filters</button>
           </div>
@@ -152,6 +158,19 @@ export default function CataloguePage() {
           <div ref={gridRef} className="grid-4">
             {slice.length > 0 ? (
               slice.map((item) => <ProductCard key={item.id} p={item} categories={publicData.categories} />)
+            ) : loadingPublic ? (
+              <div className="card" style={{ gridColumn: '1 / -1', padding: 28, textAlign: 'center' }}>
+                Loading live in-stock products...
+              </div>
+            ) : publicError ? (
+              <div className="card" style={{ gridColumn: '1 / -1', padding: 28, textAlign: 'center' }}>
+                <p style={{ margin: '0 0 12px' }}>Unable to reach store server ({publicError}). If the backend is waking up, please wait a few seconds and retry.</p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={refreshPublic}>Retry Connection</button>
+              </div>
+            ) : publicData.products.length === 0 ? (
+              <div className="card" style={{ gridColumn: '1 / -1', padding: 28, textAlign: 'center' }}>
+                No in-stock products are currently listed. Contact us on WhatsApp for stock availability.
+              </div>
             ) : (
               <div className="card" style={{ gridColumn: '1 / -1', padding: 28, textAlign: 'center' }}>
                 No matching in-stock products found. Try clearing filters.

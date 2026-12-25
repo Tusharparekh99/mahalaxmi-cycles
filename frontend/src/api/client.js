@@ -26,10 +26,17 @@ async function request(path, options = {}) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...options,
-    headers
-  });
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      ...options,
+      headers
+    });
+  } catch (networkErr) {
+    const err = new Error('Unable to reach server (Failed to fetch). Check backend URL or CORS settings.');
+    err.status = 0;
+    throw err;
+  }
 
   const payload = await res.json().catch(() => ({ success: false, message: `HTTP ${res.status}` }));
   if (!res.ok || payload.success === false) {

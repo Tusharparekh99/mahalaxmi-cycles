@@ -25,6 +25,7 @@ export function AppProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const [modal, setModal] = useState(null);
   const [loadingPublic, setLoadingPublic] = useState(true);
+  const [publicError, setPublicError] = useState('');
   const [publicData, setPublicData] = useState(DEFAULT_PUBLIC);
   const [token, setToken] = useState(() => getStoredToken());
   const [adminUser, setAdminUser] = useState(null);
@@ -67,11 +68,13 @@ export function AppProvider({ children }) {
   }, []);
 
   const refreshPublic = useCallback(async () => {
+    setLoadingPublic(true);
+    setPublicError('');
     try {
       const res = await api.getPublicBootstrap();
       if (res.data) setPublicData(res.data);
     } catch (err) {
-      // Keeps fallback public settings if backend offline
+      setPublicError(err?.message || 'Unable to connect to store server');
     } finally {
       setLoadingPublic(false);
     }
@@ -142,6 +145,7 @@ export function AppProvider({ children }) {
         openModal,
         closeModal,
         loadingPublic,
+        publicError,
         publicData,
         refreshPublic,
         token,

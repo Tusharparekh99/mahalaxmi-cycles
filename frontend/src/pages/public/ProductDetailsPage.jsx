@@ -9,7 +9,7 @@ import { useScrollReveal } from '../../utils/scrollReveal';
 
 export default function ProductDetailsPage() {
   const { productId } = useParams();
-  const { publicData } = useApp();
+  const { publicData, loadingPublic, publicError, refreshPublic } = useApp();
   const s = publicData.settings;
   const p = publicData.products.find((item) => item.id === productId);
 
@@ -21,9 +21,24 @@ export default function ProductDetailsPage() {
         <main className="pub-section">
           <div className="container">
             <div className="card" style={{ padding: 32, textAlign: 'center' }}>
-              <h2>Product Currently Unavailable</h2>
-              <p className="muted">This product is out of stock or has not arrived yet.</p>
-              <Link to="/products" className="btn btn-primary">Back to Products</Link>
+              {loadingPublic ? (
+                <>
+                  <h2>Loading Product Details...</h2>
+                  <p className="muted">Connecting to the live store catalogue.</p>
+                </>
+              ) : publicError ? (
+                <>
+                  <h2>Unable to Load Product</h2>
+                  <p className="muted">{publicError}</p>
+                  <button type="button" className="btn btn-primary" onClick={refreshPublic}>Retry Connection</button>
+                </>
+              ) : (
+                <>
+                  <h2>Product Currently Unavailable</h2>
+                  <p className="muted">This product is out of stock or has not arrived yet.</p>
+                  <Link to="/products" className="btn btn-primary">Back to Products</Link>
+                </>
+              )}
             </div>
           </div>
         </main>

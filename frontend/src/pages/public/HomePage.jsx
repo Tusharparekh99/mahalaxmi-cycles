@@ -151,7 +151,7 @@ function InteractiveLoop({ children, speed = 32, ariaLabel }) {
 }
 
 export default function HomePage() {
-  const { publicData } = useApp();
+  const { publicData, loadingPublic, publicError, refreshPublic } = useApp();
   const s = publicData.settings;
   const activeCats = [...publicData.categories].filter((c) => c.active).sort((a, b) => a.order - b.order);
   const pubProducts = publicData.products;
@@ -217,8 +217,15 @@ export default function HomePage() {
                   </div>
                 ))}
               </InteractiveLoop>
+            ) : publicError ? (
+              <div className="card" style={{ padding: 20, textAlign: 'center' }}>
+                <p style={{ margin: '0 0 12px' }}>Unable to load categories right now ({publicError}). If the server was sleeping, wait a few seconds and retry.</p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={refreshPublic}>Retry Connection</button>
+              </div>
+            ) : loadingPublic ? (
+              <div className="card" style={{ padding: 20, textAlign: 'center' }}>Loading product categories...</div>
             ) : (
-              <div className="card" style={{ padding: 20, textAlign: 'center' }}>Categories loading...</div>
+              <div className="card" style={{ padding: 20, textAlign: 'center' }}>No active categories found yet.</div>
             )}
           </div>
         </section>
@@ -240,6 +247,13 @@ export default function HomePage() {
                   </div>
                 ))}
               </InteractiveLoop>
+            ) : publicError ? (
+              <div className="card" style={{ padding: 20, textAlign: 'center' }}>
+                <p style={{ margin: '0 0 12px' }}>Unable to load live stock right now ({publicError}).</p>
+                <button type="button" className="btn btn-primary btn-sm" onClick={refreshPublic}>Retry Connection</button>
+              </div>
+            ) : loadingPublic ? (
+              <div className="card" style={{ padding: 20, textAlign: 'center' }}>Loading arrived products...</div>
             ) : (
               <div className="card" style={{ padding: 20, textAlign: 'center' }}>Fresh arrivals are being stocked. Contact us on WhatsApp for latest availability!</div>
             )}
