@@ -107,7 +107,11 @@ export function ContactBlock() {
   const s = publicData.settings;
   const waUrl = buildWhatsAppUrl(s.whatsapp, 'Hello MahaLaxmi Cycles, I would like to enquire.');
   const storeLocationLink = 'https://maps.app.goo.gl/PPTydEQFXieaaKRq7';
-  const mapEmbedUrl = `https://www.google.com/maps?q=${encodeURIComponent(s.mapsQuery || s.address)}&z=16&output=embed`;
+  const defaultAddr = 'Shop 10, Sudarshan Shopping Center, Balapir Road, Opposite Adalaj Post Office, Adalaj, Gandhinagar, Gujarat, 382421';
+  const customMapQuery = s.mapsQuery && s.mapsQuery !== defaultAddr ? s.mapsQuery : '';
+  const mapEmbedUrl = customMapQuery
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(customMapQuery)}&z=17&output=embed`
+    : 'https://maps.google.com/maps?q=23.1672776,72.5855581+(Mahalaxmi%20Cycles%20Works)&z=17&output=embed';
 
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
