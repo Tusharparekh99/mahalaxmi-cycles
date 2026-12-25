@@ -747,7 +747,51 @@ textarea {
   margin: 0 auto 6px;
   transform-origin: center center;
   will-change: transform, opacity;
-  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease 400ms;
+  transition: transform 460ms cubic-bezier(0.32, 0.94, 0.42, 1), opacity 130ms ease 360ms;
+}
+
+[data-brand-target="logo"] {
+  position: relative;
+}
+
+[data-brand-target="logo"].brand-stamp-landed {
+  animation: logoStampImpact 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+[data-brand-target="logo"].brand-stamp-landed::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  border: 2.5px solid #3B82F6;
+  pointer-events: none;
+  animation: logoStampRipple 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes logoStampImpact {
+  0% {
+    transform: scale(1.28);
+  }
+  38% {
+    transform: scale(0.86);
+  }
+  72% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes logoStampRipple {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
 }
 
 .intro-camera-rig {

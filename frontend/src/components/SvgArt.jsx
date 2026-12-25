@@ -3,34 +3,62 @@ import React from 'react';
 export function BrandLogoSvg({ lightOnDark }) {
   const stroke = lightOnDark === 'auto' ? 'currentColor' : (lightOnDark ? '#FFFFFF' : '#0F1E36');
   const accent = '#3B82F6';
+  const spokeAngles = [0, 30, 60, 90, 120, 150];
+
+  const renderWheel = (cx, cy) => (
+    <g className="wheel-spin brand-wheel-spin">
+      <circle cx={cx} cy={cy} r="42" stroke={stroke} strokeWidth="9" />
+      <circle cx={cx} cy={cy} r="35" stroke={accent} strokeWidth="2.5" opacity="0.9" />
+      {spokeAngles.map((deg) => {
+        const rad = (deg * Math.PI) / 180;
+        const dx = Math.cos(rad) * 33;
+        const dy = Math.sin(rad) * 33;
+        return (
+          <line
+            key={`${cx}-${deg}`}
+            x1={(cx - dx).toFixed(1)}
+            y1={(cy - dy).toFixed(1)}
+            x2={(cx + dx).toFixed(1)}
+            y2={(cy + dy).toFixed(1)}
+            stroke={stroke}
+            strokeWidth="2.2"
+            opacity="0.7"
+          />
+        );
+      })}
+      <circle cx={cx} cy={cy} r="10" fill={stroke} opacity="0.18" />
+      <circle cx={cx} cy={cy} r="5.5" fill={accent} />
+    </g>
+  );
+
   return (
-    <svg viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg viewBox="56 42 308 162" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      {renderWheel(110, 150)}
+      {renderWheel(310, 150)}
+      {/* Chain */}
+      <path d="M110 144 L192 142 M110 156 L192 162" stroke={stroke} strokeWidth="2.5" strokeDasharray="4 2" opacity="0.6" />
+      {/* Frame & Fork */}
+      <path d="M110 150 L192 152 L166 86 Z" stroke={stroke} strokeWidth="8.5" strokeLinejoin="round" strokeLinecap="round" />
+      <path d="M166 86 L262 78 L192 152" stroke={stroke} strokeWidth="9.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M170 84 L258 76" stroke={accent} strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M196 146 L256 84" stroke={accent} strokeWidth="2.6" strokeLinecap="round" opacity="0.85" />
+      <path d="M258 72 L272 98" stroke={stroke} strokeWidth="10.5" strokeLinecap="round" />
+      <path d="M270 94 L286 118 L310 150" stroke={stroke} strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M288 120 L308 147" stroke={accent} strokeWidth="2.6" strokeLinecap="round" />
+      {/* Saddle */}
+      <line x1="166" y1="86" x2="156" y2="62" stroke={stroke} strokeWidth="6" strokeLinecap="round" />
+      <path d="M135 58 Q158 52 177 60 Q162 66 137 64 Z" fill={stroke} />
+      <path d="M140 57 Q156 54 170 58" stroke={accent} strokeWidth="2" strokeLinecap="round" />
+      {/* Handlebar */}
+      <path d="M260 74 L252 54 L274 52" stroke={stroke} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M274 52 C292 52 296 66 282 72" stroke={accent} strokeWidth="6.5" strokeLinecap="round" />
+      {/* Spinning Chainring, Crank Arm & Pedals */}
       <g className="wheel-spin brand-wheel-spin">
-        <circle cx="32" cy="54" r="18" stroke={stroke} strokeWidth="5" />
-        <line x1="32" y1="36" x2="32" y2="72" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
-        <line x1="14" y1="54" x2="50" y2="54" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
-        <line x1="19.3" y1="41.3" x2="44.7" y2="66.7" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
-        <line x1="44.7" y1="41.3" x2="19.3" y2="66.7" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
-        <circle cx="32" cy="54" r="3.2" fill={accent} />
-      </g>
-      <g className="wheel-spin brand-wheel-spin">
-        <circle cx="88" cy="54" r="18" stroke={stroke} strokeWidth="5" />
-        <line x1="88" y1="36" x2="88" y2="72" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
-        <line x1="70" y1="54" x2="106" y2="54" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
-        <line x1="75.3" y1="41.3" x2="100.7" y2="66.7" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
-        <line x1="100.7" y1="41.3" x2="75.3" y2="66.7" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
-        <circle cx="88" cy="54" r="3.2" fill={accent} />
-      </g>
-      <path d="M32 54 L52 24 L78 24 L88 54" stroke={stroke} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M52 24 L59 54 L32 54" stroke={stroke} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M46 20 L60 20" stroke={accent} strokeWidth="5" strokeLinecap="round" />
-      <path d="M74 16 L84 16 L78 24" stroke={accent} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      <g className="wheel-spin brand-wheel-spin">
-        <circle cx="59" cy="54" r="6.5" stroke={accent} strokeWidth="2.4" fill="none" />
-        <line x1="59" y1="41" x2="59" y2="67" stroke={accent} strokeWidth="3.2" strokeLinecap="round" />
-        <rect x="54.5" y="39" width="9" height="3.8" rx="1.6" fill={stroke} />
-        <rect x="54.5" y="65.2" width="9" height="3.8" rx="1.6" fill={stroke} />
-        <circle cx="59" cy="54" r="2.8" fill={stroke} />
+        <circle cx="192" cy="152" r="13" stroke={accent} strokeWidth="3.5" fill="none" />
+        <line x1="192" y1="131" x2="192" y2="173" stroke={stroke} strokeWidth="4.5" strokeLinecap="round" />
+        <rect x="184" y="128" width="16" height="5.5" rx="2.4" fill={accent} />
+        <rect x="184" y="170.5" width="16" height="5.5" rx="2.4" fill={accent} />
+        <circle cx="192" cy="152" r="4.5" fill={stroke} />
       </g>
     </svg>
   );

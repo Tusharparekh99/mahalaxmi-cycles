@@ -53,8 +53,8 @@
 }
 
 .brand-logo-box.public-brand-logo {
-  width: 62px;
-  height: 42px;
+  width: 72px;
+  height: 38px;
   border-radius: 0;
   background: transparent;
   color: var(--text-primary);
@@ -71,8 +71,8 @@
     gap: 10px;
   }
   .brand-logo-box.public-brand-logo {
-    width: 52px;
-    height: 35px;
+    width: 60px;
+    height: 32px;
   }
 }
 
@@ -82,8 +82,8 @@
     gap: 9px;
   }
   .brand-logo-box.public-brand-logo {
-    width: 48px;
-    height: 32px;
+    width: 56px;
+    height: 30px;
   }
 }
 

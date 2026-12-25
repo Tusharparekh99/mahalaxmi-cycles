@@ -11,7 +11,9 @@ export function IntroOverlay() {
 
   useEffect(() => {
     if (hidden) return undefined;
+    let stampTimer;
     let endTimer;
+    let cleanStampTimer;
     const dockTimer = setTimeout(() => {
       const stageEl = stageRef.current;
       const targetEl = document.querySelector('[data-brand-target="logo"]');
@@ -23,8 +25,8 @@ export function IntroOverlay() {
           const sy = sRect.top + sRect.height / 2;
           const tx = tRect.left + tRect.width / 2;
           const ty = tRect.top + tRect.height / 2;
-          const bikeDrawnWidth = sRect.width * 0.68;
-          const scale = Math.max(0.1, Math.min(0.45, tRect.width / bikeDrawnWidth));
+          const bikeDrawnWidth = sRect.width * 0.733;
+          const scale = Math.max(0.1, Math.min(0.5, tRect.width / bikeDrawnWidth));
           setDockStyle({
             transform: `translate3d(${(tx - sx).toFixed(1)}px, ${(ty - sy).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`,
             opacity: 0
@@ -33,15 +35,26 @@ export function IntroOverlay() {
       }
       setDocking(true);
       requestAnimationFrame(() => window.dispatchEvent(new Event('scroll')));
+      stampTimer = setTimeout(() => {
+        const el = document.querySelector('[data-brand-target="logo"]');
+        if (el) {
+          el.classList.remove('brand-stamp-landed');
+          void el.offsetWidth;
+          el.classList.add('brand-stamp-landed');
+          cleanStampTimer = setTimeout(() => el.classList.remove('brand-stamp-landed'), 520);
+        }
+      }, 420);
       endTimer = setTimeout(() => {
         sessionStorage.setItem('mlc_intro_seen', '1');
         setHidden(true);
-      }, 600);
-    }, 1500);
+      }, 540);
+    }, 1480);
 
     return () => {
       clearTimeout(dockTimer);
+      if (stampTimer) clearTimeout(stampTimer);
       if (endTimer) clearTimeout(endTimer);
+      if (cleanStampTimer) clearTimeout(cleanStampTimer);
     };
   }, [hidden]);
 
