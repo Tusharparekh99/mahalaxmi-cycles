@@ -180,14 +180,17 @@ export function ContactBlock() {
               <span style={{ fontSize: 13, fontWeight: 600 }}>📍 Store Location on Google Maps</span>
               <a href={storeLocationLink} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">Open Maps</a>
             </div>
-            <iframe
-              title={`${s.shopName} Store Location Map`}
-              src={mapEmbedUrl}
-              loading="lazy"
-              allowFullScreen
-              referrerPolicy="no-referrer-when-downgrade"
-              style={{ width: '100%', minHeight: 220, flex: 1, border: 0, borderRadius: 'var(--radius-sm)', background: 'var(--bg-surface)' }}
-            />
+            <div className="contact-map-frame">
+              <iframe
+                title={`${s.shopName} Store Location Map`}
+                src={mapEmbedUrl}
+                width="100%"
+                height="100%"
+                loading="lazy"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
           </div>
         </div>
 
