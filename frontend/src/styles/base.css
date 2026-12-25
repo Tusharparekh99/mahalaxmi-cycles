@@ -1347,6 +1347,10 @@ html.mlc-skip-intro #intro-overlay {
   animation: spinWheel 900ms linear infinite;
 }
 
+.brand-wheel-spin {
+  animation-duration: 1.3s;
+}
+
 @keyframes spinWheel {
   from {
     transform: rotate(0deg);

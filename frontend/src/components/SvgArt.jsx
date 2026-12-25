@@ -5,8 +5,22 @@ export function BrandLogoSvg({ lightOnDark }) {
   const accent = '#3B82F6';
   return (
     <svg viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <circle cx="32" cy="54" r="18" stroke={stroke} strokeWidth="5" />
-      <circle cx="88" cy="54" r="18" stroke={stroke} strokeWidth="5" />
+      <g className="wheel-spin brand-wheel-spin">
+        <circle cx="32" cy="54" r="18" stroke={stroke} strokeWidth="5" />
+        <line x1="32" y1="36" x2="32" y2="72" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
+        <line x1="14" y1="54" x2="50" y2="54" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
+        <line x1="19.3" y1="41.3" x2="44.7" y2="66.7" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
+        <line x1="44.7" y1="41.3" x2="19.3" y2="66.7" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
+        <circle cx="32" cy="54" r="3.2" fill={accent} />
+      </g>
+      <g className="wheel-spin brand-wheel-spin">
+        <circle cx="88" cy="54" r="18" stroke={stroke} strokeWidth="5" />
+        <line x1="88" y1="36" x2="88" y2="72" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
+        <line x1="70" y1="54" x2="106" y2="54" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
+        <line x1="75.3" y1="41.3" x2="100.7" y2="66.7" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
+        <line x1="100.7" y1="41.3" x2="75.3" y2="66.7" stroke={stroke} strokeWidth="2.2" opacity="0.65" />
+        <circle cx="88" cy="54" r="3.2" fill={accent} />
+      </g>
       <path d="M32 54 L52 24 L78 24 L88 54" stroke={stroke} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M52 24 L59 54 L32 54" stroke={stroke} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M46 20 L60 20" stroke={accent} strokeWidth="5" strokeLinecap="round" />

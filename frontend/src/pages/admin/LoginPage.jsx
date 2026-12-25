@@ -105,12 +105,12 @@ export default function LoginPage() {
             <ThemeIconSvg />
           </button>
         </div>
-        <div style={{ textAlign: 'center', marginBottom: 18 }}>
-          <div style={{ width: 68, height: 46, margin: '0 auto 10px', color: 'var(--text-primary)' }}>
+        <div style={{ textAlign: 'center', marginBottom: 20 }}>
+          <div style={{ width: 108, height: 72, margin: '0 auto 12px', color: 'var(--text-primary)' }}>
             <BrandLogoSvg lightOnDark="auto" />
           </div>
-          <h1 style={{ margin: 0, fontSize: 21, fontWeight: 800 }}>{publicData.settings.shopName} Admin</h1>
-          <p className="muted" style={{ margin: '4px 0 0', fontSize: 13 }}>Admin-Only Retail &amp; Workshop Login</p>
+          <h1 style={{ margin: 0, fontSize: 'clamp(23px, 5vw, 27px)', fontWeight: 800, letterSpacing: '-0.02em' }}>{publicData.settings.shopName} Admin</h1>
+          <p className="muted" style={{ margin: '6px 0 0', fontSize: 13.5 }}>Admin-Only Retail &amp; Workshop Login</p>
         </div>
         <form onSubmit={handleSubmit}>
           <div className="form-group" style={{ marginBottom: 12 }}>
