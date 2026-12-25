@@ -191,33 +191,31 @@ export function ContactBlock() {
           </div>
         </div>
 
-        <form className="card" onSubmit={handleSubmit} noValidate style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <form className="card" onSubmit={handleSubmit} noValidate style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h3 style={{ margin: 0, fontSize: 18 }}>Send an Enquiry</h3>
-          <div className="form-grid">
-            <div className="form-group">
-              <label className="form-label">Your Name *</label>
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} required placeholder="Enter your name" />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Mobile Number *</label>
-              <input className="input" type="tel" inputMode="numeric" maxLength={10} value={mobile} onChange={(e) => setMobile(cleanDigits(e.target.value, 10))} required placeholder="10-digit mobile number" />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Your Email *</label>
-              <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Enquiry About</label>
-              <CustomSelect value={topic} options={topics} onChange={setTopic} />
-            </div>
+          <div className="form-group">
+            <label className="form-label">Your Name *</label>
+            <input className="input" value={name} onChange={(e) => setName(e.target.value)} required placeholder="Enter your name" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Mobile Number *</label>
+            <input className="input" type="tel" inputMode="numeric" maxLength={10} value={mobile} onChange={(e) => setMobile(cleanDigits(e.target.value, 10))} required placeholder="10-digit mobile number" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Your Email *</label>
+            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">Enquiry About</label>
+            <CustomSelect value={topic} options={topics} onChange={setTopic} />
           </div>
           <div className="form-group" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
             <label className="form-label">Message *</label>
-            <textarea className="textarea" style={{ flex: 1, minHeight: 140 }} value={message} onChange={(e) => setMessage(e.target.value)} required placeholder="Tell us what you are looking for..." />
+            <textarea className="textarea" style={{ flex: 1, minHeight: 150 }} value={message} onChange={(e) => setMessage(e.target.value)} required placeholder="Tell us what you are looking for..." />
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button type="submit" disabled={submitting} className="btn btn-primary">{submitting ? 'Sending...' : 'Submit Enquiry'}</button>
-            <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp">Chat on WhatsApp</a>
+          <div style={{ display: 'flex', gap: 10, width: '100%', flexWrap: 'wrap' }}>
+            <button type="submit" disabled={submitting} className="btn btn-primary" style={{ flex: '1 1 150px' }}>{submitting ? 'Sending...' : 'Submit Enquiry'}</button>
+            <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp" style={{ flex: '1 1 150px' }}>Chat on WhatsApp</a>
           </div>
         </form>
       </div>
