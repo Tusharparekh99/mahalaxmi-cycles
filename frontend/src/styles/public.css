@@ -33,9 +33,11 @@
   align-items: center;
   gap: 10px;
   font-weight: 800;
-  font-size: 17px;
+  font-size: 19px;
+  line-height: 1;
   letter-spacing: -0.02em;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .brand-logo-box {
@@ -48,6 +50,30 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.brand-logo-box.public-brand-logo {
+  width: 40px;
+  height: 27px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.brand-logo-box.public-brand-logo svg {
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 520px) {
+  .brand-lockup {
+    font-size: 17px;
+    gap: 8px;
+  }
+  .brand-logo-box.public-brand-logo {
+    width: 34px;
+    height: 23px;
+  }
 }
 
 .public-nav {

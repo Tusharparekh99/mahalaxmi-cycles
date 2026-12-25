@@ -23,10 +23,10 @@ export default function PublicLayout({ activeRoute, children }) {
       <header className="public-header" id="public-header">
         <div className="container public-header-inner">
           <Link to="/" className="brand-lockup" onClick={() => setDrawerOpen(false)}>
-            <span className="brand-logo-box">
-              <BrandLogoSvg lightOnDark />
+            <span className="brand-logo-box public-brand-logo">
+              <BrandLogoSvg lightOnDark="auto" />
             </span>
-            <span>{s.shopName}</span>
+            <span className="brand-name-text">{s.shopName}</span>
           </Link>
 
           <nav className="public-nav" aria-label="Main navigation">
@@ -91,10 +91,10 @@ export default function PublicLayout({ activeRoute, children }) {
           <div className="footer-grid">
             <div>
               <div className="brand-lockup" style={{ color: '#FFFFFF', marginBottom: 10 }}>
-                <span className="brand-logo-box" style={{ background: 'rgba(255,255,255,0.12)' }}>
+                <span className="brand-logo-box public-brand-logo" style={{ color: '#FFFFFF' }}>
                   <BrandLogoSvg lightOnDark />
                 </span>
-                <span>{s.shopName}</span>
+                <span className="brand-name-text">{s.shopName}</span>
               </div>
               <p style={{ fontSize: 13, color: '#CBD5E1', margin: '0 0 10px' }}>
                 Your trusted neighbourhood retail shop for Bicycles, Tricycles, Gas Stoves, genuine accessories, spare parts, and experienced repair services.
