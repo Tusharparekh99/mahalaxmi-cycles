@@ -23,7 +23,7 @@ export default function PublicLayout({ activeRoute, children }) {
       <header className="public-header" id="public-header">
         <div className="container public-header-inner">
           <Link to="/" className="brand-lockup" onClick={() => setDrawerOpen(false)}>
-            <span className="brand-logo-box public-brand-logo">
+            <span className="brand-logo-box public-brand-logo" data-brand-target="logo">
               <BrandLogoSvg lightOnDark="auto" />
             </span>
             <span className="brand-name-text">{s.shopName}</span>

@@ -26,7 +26,7 @@ export function useScrollReveal(deps = []) {
 
     const revealVisible = () => {
       const overlay = document.getElementById('intro-overlay');
-      if (overlay && !overlay.classList.contains('fade-out')) return;
+      if (overlay && !overlay.classList.contains('fade-out') && !overlay.classList.contains('is-docking')) return;
       const vh = window.innerHeight || document.documentElement.clientHeight || 800;
       let batch = 0;
       root.querySelectorAll('[data-fall]:not(.is-revealed):not(.fall-done)').forEach((el) => {
@@ -41,7 +41,7 @@ export function useScrollReveal(deps = []) {
     if ('IntersectionObserver' in window) {
       observer = new IntersectionObserver((entries) => {
         const overlay = document.getElementById('intro-overlay');
-        if (overlay && !overlay.classList.contains('fade-out')) return;
+        if (overlay && !overlay.classList.contains('fade-out') && !overlay.classList.contains('is-docking')) return;
         let batch = 0;
         entries.forEach((entry) => {
           if (entry.isIntersecting) {

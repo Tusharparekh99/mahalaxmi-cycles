@@ -1,19 +1,48 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BicycleLoaderSvg, IntroRevealSvg } from './SvgArt';
 import { useApp } from '../context/AppContext';
 
 export function IntroOverlay() {
   const [hidden, setHidden] = useState(() => !!sessionStorage.getItem('mlc_intro_seen'));
+  const [docking, setDocking] = useState(false);
+  const [dockStyle, setDockStyle] = useState(null);
   const [fading, setFading] = useState(false);
+  const stageRef = useRef(null);
 
   useEffect(() => {
-    if (hidden) return;
-    const t = setTimeout(() => {
-      setFading(true);
-      sessionStorage.setItem('mlc_intro_seen', '1');
-      setTimeout(() => setHidden(true), 320);
-    }, 1750);
-    return () => clearTimeout(t);
+    if (hidden) return undefined;
+    let endTimer;
+    const dockTimer = setTimeout(() => {
+      const stageEl = stageRef.current;
+      const targetEl = document.querySelector('[data-brand-target="logo"]');
+      if (stageEl && targetEl) {
+        const sRect = stageEl.getBoundingClientRect();
+        const tRect = targetEl.getBoundingClientRect();
+        if (sRect.width > 0 && tRect.width > 0) {
+          const sx = sRect.left + sRect.width / 2;
+          const sy = sRect.top + sRect.height / 2;
+          const tx = tRect.left + tRect.width / 2;
+          const ty = tRect.top + tRect.height / 2;
+          const bikeDrawnWidth = sRect.width * 0.68;
+          const scale = Math.max(0.1, Math.min(0.45, tRect.width / bikeDrawnWidth));
+          setDockStyle({
+            transform: `translate3d(${(tx - sx).toFixed(1)}px, ${(ty - sy).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`,
+            opacity: 0
+          });
+        }
+      }
+      setDocking(true);
+      requestAnimationFrame(() => window.dispatchEvent(new Event('scroll')));
+      endTimer = setTimeout(() => {
+        sessionStorage.setItem('mlc_intro_seen', '1');
+        setHidden(true);
+      }, 600);
+    }, 1500);
+
+    return () => {
+      clearTimeout(dockTimer);
+      if (endTimer) clearTimeout(endTimer);
+    };
   }, [hidden]);
 
   if (hidden) return null;
@@ -21,14 +50,15 @@ export function IntroOverlay() {
   const skip = () => {
     setFading(true);
     sessionStorage.setItem('mlc_intro_seen', '1');
-    setTimeout(() => setHidden(true), 420);
+    setTimeout(() => setHidden(true), 260);
   };
 
   return (
-    <div id="intro-overlay" className={`intro-overlay ${fading ? 'fade-out' : ''}`} aria-hidden="true">
+    <div id="intro-overlay" className={`intro-overlay ${docking ? 'is-docking' : ''} ${fading ? 'fade-out' : ''}`} aria-hidden="true">
+      <div className="intro-backdrop" />
       <div className="intro-bg-grid" aria-hidden="true" />
       <div className="intro-stage-full">
-        <div className="intro-logo-stage">
+        <div ref={stageRef} className="intro-logo-stage" style={dockStyle || undefined}>
           <IntroRevealSvg />
         </div>
         <div className="intro-brand-block">
