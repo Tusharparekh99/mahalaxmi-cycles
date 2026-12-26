@@ -6,7 +6,8 @@ import Pagination from '../../components/Pagination';
 import { BrandLogoSvg } from '../../components/SvgArt';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../api/client';
-import { buildWhatsAppUrl, cleanDigits, cleanText, formatINR, formatINRCompact, localDateISO, safeNonNegMoney } from '../../utils/format';
+import { amountInWords, buildWhatsAppUrl, cleanDigits, cleanText, formatINR, formatINRCompact, localDateISO, safeNonNegMoney } from '../../utils/format';
+import { downloadInvoicePdf, shareInvoicePdfOnWhatsApp } from '../../utils/invoicePdf';
 import { useScrollReveal } from '../../utils/scrollReveal';
 
 const REPAIR_STATUSES = [
@@ -438,7 +439,9 @@ export function RepairDetailsPage() {
 
 export function RepairInvoicePage() {
   const { id } = useParams();
-  const { adminData } = useApp();
+  const { adminData, toast } = useApp();
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const sheetRef = useRef(null);
   useScrollReveal([Boolean(adminData), id]);
   if (!adminData) return <AdminLayout activeSection="repairs"><div className="card card-body">Loading...</div></AdminLayout>;
 
@@ -446,7 +449,32 @@ export function RepairInvoicePage() {
   const r = adminData.repairs.find((x) => x.id === id);
   if (!r) return <AdminLayout activeSection="repairs"><div className="card card-body">Repair job not found.</div></AdminLayout>;
 
-  const waUrl = buildWhatsAppUrl(r.customerMobile, `*${s.shopName} — Repair Bill*\nJob ID: ${r.id}\nProduct: ${r.productType} ${r.brand}\nTotal: ${formatINR(r.totalCost)}\nPaid: ${formatINR(r.paidAmount)}\nBalance: ${formatINR(r.balance)}`, s.whatsapp);
+  const waText = `*${s.shopName} — Repair Bill*\nJob ID: ${r.id}\nProduct: ${r.productType} ${r.brand}\nTotal: ${formatINR(r.totalCost)}\nPaid: ${formatINR(r.paidAmount)}\nBalance: ${formatINR(r.balance)}`;
+
+  const handleDownloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      await downloadInvoicePdf(sheetRef.current, `${r.id}.pdf`, toast);
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
+  const handleShareWhatsAppPdf = async () => {
+    setPdfBusy(true);
+    try {
+      await shareInvoicePdfOnWhatsApp({
+        element: sheetRef.current,
+        filename: `${r.id}.pdf`,
+        phone: r.customerMobile,
+        fallbackText: waText,
+        shopWhatsapp: s.whatsapp,
+        toast
+      });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   return (
     <AdminLayout activeSection="repairs">
@@ -456,13 +484,17 @@ export function RepairInvoicePage() {
           <span className="badge badge-neutral num">Paid: {formatINRCompact(r.paidAmount)} | Balance: {formatINRCompact(r.balance)}</span>
         </div>
         <div className="page-header-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => window.print()} className="btn btn-outline btn-sm">Download PDF</button>
+          <button type="button" disabled={pdfBusy} onClick={handleDownloadPdf} className="btn btn-outline btn-sm">
+            {pdfBusy ? 'Generating PDF...' : 'Download PDF'}
+          </button>
           <button type="button" onClick={() => window.print()} className="btn btn-primary btn-sm">Print Invoice</button>
-          <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-sm">Share on WhatsApp</a>
+          <button type="button" disabled={pdfBusy} onClick={handleShareWhatsAppPdf} className="btn btn-whatsapp btn-sm">
+            Share PDF on WhatsApp
+          </button>
         </div>
       </div>
 
-      <div className="invoice-sheet">
+      <div ref={sheetRef} className="invoice-sheet">
         <div className="invoice-header-row">
           <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
             <div style={{ width: 52, height: 38, flexShrink: 0, marginTop: 2 }}><BrandLogoSvg lightOnDark={false} /></div>

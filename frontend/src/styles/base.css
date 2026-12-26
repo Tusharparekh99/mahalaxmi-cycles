@@ -1046,12 +1046,12 @@ textarea {
 }
 
 /* Up-to-Down Falling Entrance & Scroll-Reveal Effect Across Public, Back-to-Catalogue & Admin */
-.fall-ready [data-fall]:not(.is-revealed):not(.fall-done) {
+.fall-ready [data-fall="pending"] {
   opacity: 0;
   transform: translateY(-24px);
 }
 
-.fall-ready [data-fall].is-revealed:not(.fall-done) {
+.fall-ready [data-fall="revealed"] {
   animation: fallDownIn 480ms cubic-bezier(0.22, 1, 0.36, 1) var(--fall-delay, 0ms) both;
 }
 
@@ -1068,11 +1068,11 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fall-ready [data-fall]:not(.is-revealed):not(.fall-done) {
+  .fall-ready [data-fall="pending"] {
     opacity: 1;
     transform: none;
   }
-  .fall-ready [data-fall].is-revealed:not(.fall-done) {
+  .fall-ready [data-fall="revealed"] {
     animation: none;
   }
 }

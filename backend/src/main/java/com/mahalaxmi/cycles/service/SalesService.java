@@ -180,7 +180,14 @@ public class SalesService {
         inv.setBalance(BigDecimal.ZERO);
         voidInvoicePayments(inv.getId(), "Invoice cancelled");
         for (Invoice.InvoiceItemSnapshot it : inv.getItems()) {
-            catalogService.adjustStock(it.getProductId(), it.getQty(), "Sale Cancelled", inv.getId(), "Cancelled invoice restock", adminName);
+            BigDecimal alreadyResalable = returnRepo.findByInvoiceIdAndProductId(inv.getId(), it.getProductId()).stream()
+                    .filter(r -> "Resalable".equalsIgnoreCase(r.getCondition()))
+                    .map(SalesReturn::getQty)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal toRestore = it.getQty().subtract(alreadyResalable).max(BigDecimal.ZERO);
+            if (toRestore.compareTo(BigDecimal.ZERO) > 0) {
+                catalogService.adjustStock(it.getProductId(), toRestore, "Sale Cancelled", inv.getId(), "Cancelled invoice restock", adminName);
+            }
         }
         return mapper.toInvoiceDto(invoiceRepo.save(inv));
     }

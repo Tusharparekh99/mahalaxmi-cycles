@@ -205,7 +205,7 @@ export default function AdminLayout({ activeSection, children }) {
 
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
         <Link to="/admin" className={`bottom-nav-btn ${activeSection === 'dashboard' ? 'active' : ''}`}><span>📊</span><span>Home</span></Link>
-        <Link to="/admin/pos" className={`bottom-nav-btn pos-highlight ${activeSection === 'pos' ? 'active' : ''}`}><span>🧾</span><span>POS Bill</span></Link>
+        <Link to="/admin/pos" className={`bottom-nav-btn ${activeSection === 'pos' ? 'active' : ''}`}><span>🧾</span><span>POS Bill</span></Link>
         <Link to="/admin/repairs" className={`bottom-nav-btn ${activeSection === 'repairs' ? 'active' : ''}`}><span>🔧</span><span>Repairs</span></Link>
         <Link to="/admin/inventory" className={`bottom-nav-btn ${activeSection === 'inventory' || activeSection === 'products' ? 'active' : ''}`}><span>📦</span><span>Stock</span></Link>
         <button type="button" className="bottom-nav-btn" onClick={() => setMoreOpen(true)}><span>☰</span><span>More</span></button>

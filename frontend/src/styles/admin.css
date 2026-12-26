@@ -329,6 +329,7 @@
     box-shadow: 0 -4px 16px rgba(15, 30, 54, 0.08);
   }
   .bottom-nav-btn {
+    position: relative;
     border: none;
     background: transparent;
     display: flex;
@@ -341,13 +342,21 @@
     color: var(--text-muted);
     cursor: pointer;
     padding: 4px;
+    transition: color var(--transition-fast);
   }
   .bottom-nav-btn.active {
     color: var(--blue-600);
-  }
-  .bottom-nav-btn.pos-highlight {
-    color: var(--blue-600);
     font-weight: 700;
+  }
+  .bottom-nav-btn.active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 20%;
+    right: 20%;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--blue-600);
   }
 }
 

@@ -13,13 +13,15 @@ export function useScrollReveal(deps = []) {
 
     let observer = null;
     const revealEl = (el, delayMs = 0) => {
-      if (!el || el.classList.contains('is-revealed') || el.classList.contains('fall-done')) return;
+      if (!el) return;
+      const state = el.getAttribute('data-fall');
+      if (state === 'revealed' || state === 'done') return;
       el.style.setProperty('--fall-delay', `${delayMs}ms`);
-      el.classList.add('is-revealed');
+      el.setAttribute('data-fall', 'revealed');
       if (observer) {
         try { observer.unobserve(el); } catch (e) {}
       }
-      const done = () => el.classList.add('fall-done');
+      const done = () => el.setAttribute('data-fall', 'done');
       el.addEventListener('animationend', done, { once: true });
       setTimeout(done, 640 + delayMs);
     };
@@ -29,7 +31,7 @@ export function useScrollReveal(deps = []) {
       if (overlay && !overlay.classList.contains('fade-out') && !overlay.classList.contains('is-docking')) return;
       const vh = window.innerHeight || document.documentElement.clientHeight || 800;
       let batch = 0;
-      root.querySelectorAll('[data-fall]:not(.is-revealed):not(.fall-done)').forEach((el) => {
+      root.querySelectorAll('[data-fall="pending"]').forEach((el) => {
         const rect = el.getBoundingClientRect();
         if (rect.top < vh - 16 && rect.bottom > 12) {
           revealEl(el, Math.min(batch, 6) * 50);
@@ -49,30 +51,34 @@ export function useScrollReveal(deps = []) {
             batch += 1;
           }
         });
-      }, { threshold: 0.02, rootMargin: '0px 0px -24px 0px' });
+      }, { threshold: 0.01, rootMargin: '0px 0px -12px 0px' });
 
       items.forEach((el) => {
-        if (!el.hasAttribute('data-fall')) el.setAttribute('data-fall', '');
-        if (!el.classList.contains('is-revealed') && !el.classList.contains('fall-done')) {
+        const state = el.getAttribute('data-fall');
+        if (!state) {
+          el.setAttribute('data-fall', 'pending');
+        }
+        if (el.getAttribute('data-fall') === 'pending') {
           observer.observe(el);
         }
       });
     } else {
       items.forEach((el, idx) => {
-        el.setAttribute('data-fall', '');
+        if (!el.getAttribute('data-fall')) el.setAttribute('data-fall', 'pending');
         revealEl(el, Math.min(idx, 6) * 45);
       });
     }
 
     const rafId = requestAnimationFrame(revealVisible);
-    const pollIntro = setInterval(revealVisible, 350);
-    setTimeout(() => clearInterval(pollIntro), 2600);
+    const pollIntro = setInterval(revealVisible, 300);
+    const stopPollTimer = setTimeout(() => clearInterval(pollIntro), 2600);
     window.addEventListener('scroll', revealVisible, { passive: true });
     window.addEventListener('resize', revealVisible, { passive: true });
 
     return () => {
       cancelAnimationFrame(rafId);
       clearInterval(pollIntro);
+      clearTimeout(stopPollTimer);
       window.removeEventListener('scroll', revealVisible);
       window.removeEventListener('resize', revealVisible);
       if (observer) observer.disconnect();

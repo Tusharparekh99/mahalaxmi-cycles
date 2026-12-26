@@ -6,7 +6,8 @@ import Pagination from '../../components/Pagination';
 import { BrandLogoSvg } from '../../components/SvgArt';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../api/client';
-import { amountInWords, buildWhatsAppUrl, cleanDigits, cleanText, formatINR, formatINRCompact, roundMoney, safeNonNegMoney } from '../../utils/format';
+import { amountInWords, cleanDigits, cleanText, formatINR, formatINRCompact, roundMoney, safeNonNegMoney } from '../../utils/format';
+import { downloadInvoicePdf, shareInvoicePdfOnWhatsApp } from '../../utils/invoicePdf';
 import { useScrollReveal } from '../../utils/scrollReveal';
 
 export function PosBillingPage() {
@@ -340,6 +341,8 @@ export function PosBillingPage() {
 export function InvoicePreviewPage() {
   const { id } = useParams();
   const { adminData, refreshAdmin, refreshPublic, toast } = useApp();
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const sheetRef = useRef(null);
   useScrollReveal([Boolean(adminData), id]);
   if (!adminData) return <AdminLayout activeSection="sales"><div className="card card-body">Loading invoice...</div></AdminLayout>;
 
@@ -360,7 +363,6 @@ export function InvoicePreviewPage() {
     `UPI: ${s.upiId}`,
     `Thank you for shopping at ${s.shopName}!`
   ];
-  const waUrl = buildWhatsAppUrl(inv.customerMobile || s.whatsapp, waLines.join('\n'), s.whatsapp);
   const statusBadgeCls = inv.status === 'Cancelled' ? 'badge-danger' : (inv.paymentStatus === 'Paid' ? 'badge-success' : (inv.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-danger'));
   const statusLabel = inv.status === 'Cancelled' ? 'Cancelled' : inv.paymentStatus;
 
@@ -372,6 +374,39 @@ export function InvoicePreviewPage() {
     } catch (err) { toast(err.message, 'danger'); }
   };
 
+  const cancelWholeInvoice = async () => {
+    try {
+      await api.cancelInvoice(inv.id);
+      await Promise.all([refreshAdmin(), refreshPublic()]);
+      toast(`${inv.id} cancelled & items restored to stock!`, 'info');
+    } catch (err) { toast(err.message, 'danger'); }
+  };
+
+  const handleDownloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      await downloadInvoicePdf(sheetRef.current, `${inv.id}.pdf`, toast);
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
+  const handleShareWhatsAppPdf = async () => {
+    setPdfBusy(true);
+    try {
+      await shareInvoicePdfOnWhatsApp({
+        element: sheetRef.current,
+        filename: `${inv.id}.pdf`,
+        phone: inv.customerMobile,
+        fallbackText: waLines.join('\n'),
+        shopWhatsapp: s.whatsapp,
+        toast
+      });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   return (
     <AdminLayout activeSection="sales">
       <div className="invoice-top-bar no-print">
@@ -380,14 +415,23 @@ export function InvoicePreviewPage() {
           <span className="badge badge-neutral num">Paid: {formatINRCompact(inv.paidAmount)} | Balance: {formatINRCompact(inv.balance)}</span>
         </div>
         <div className="page-header-actions" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => window.print()} className="btn btn-outline btn-sm">Download PDF</button>
+          <button type="button" disabled={pdfBusy} onClick={handleDownloadPdf} className="btn btn-outline btn-sm">
+            {pdfBusy ? 'Generating PDF...' : 'Download PDF'}
+          </button>
           <button type="button" onClick={() => window.print()} className="btn btn-primary btn-sm">Print Invoice</button>
-          <a href={waUrl} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-sm">Share on WhatsApp</a>
+          <button type="button" disabled={pdfBusy} onClick={handleShareWhatsAppPdf} className="btn btn-whatsapp btn-sm">
+            Share PDF on WhatsApp
+          </button>
           {inv.status !== 'Cancelled' && inv.balance > 0 && <Link to="/admin/payments" className="btn btn-navy btn-sm">Record Payment</Link>}
+          {inv.status === 'Active' && (
+            <button type="button" onClick={cancelWholeInvoice} className="btn btn-ghost btn-sm" style={{ color: 'var(--danger-text)' }}>
+              Cancel &amp; Restock
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="invoice-sheet">
+      <div ref={sheetRef} className="invoice-sheet">
         <div className="invoice-header-row">
           <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
             <div style={{ width: 52, height: 38, flexShrink: 0, marginTop: 2 }}><BrandLogoSvg lightOnDark={false} /></div>
@@ -483,7 +527,7 @@ export function SalesHistoryPage() {
   const [tab, setTab] = useState('sales');
   const [salesPage, setSalesPage] = useState(1);
   const [returnsPage, setReturnsPage] = useState(1);
-  useScrollReveal([Boolean(adminData)]);
+  useScrollReveal([Boolean(adminData), tab, salesPage, returnsPage]);
   if (!adminData) return <AdminLayout activeSection="sales"><div className="card card-body">Loading sales...</div></AdminLayout>;
 
   const pageSize = 8;
@@ -520,43 +564,47 @@ export function SalesHistoryPage() {
 
       {tab === 'sales' ? (
         <>
-          <div className="card table-wrap">
-            <table className="table table-responsive-cards">
-              <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                {sSlice.map((inv) => {
-                  const bCls = inv.status === 'Cancelled' ? 'badge-danger' : (inv.paymentStatus === 'Paid' ? 'badge-success' : (inv.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-danger'));
-                  return (
-                    <tr key={inv.id}>
-                      <td data-label="Invoice"><strong>{inv.id}</strong></td>
-                      <td data-label="Date">{inv.date}</td>
-                      <td data-label="Customer">{inv.customerName}</td>
-                      <td data-label="Total" className="num">{formatINRCompact(inv.grandTotal)}</td>
-                      <td data-label="Paid" className="num">{formatINRCompact(inv.paidAmount)}</td>
-                      <td data-label="Balance" className="num">{formatINRCompact(inv.balance)}</td>
-                      <td data-label="Status"><span className={`badge ${bCls}`}>{inv.status === 'Cancelled' ? 'Cancelled' : inv.paymentStatus}</span></td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                          <Link to={`/admin/invoice/${encodeURIComponent(inv.id)}`} className="btn btn-outline btn-sm">Invoice</Link>
-                          {inv.status !== 'Cancelled' && (
-                            <>
-                              <Link to={`/admin/return/${encodeURIComponent(inv.id)}`} className="btn btn-ghost btn-sm">Return</Link>
-                              <button type="button" className="btn btn-ghost btn-sm" onClick={() => cancelInv(inv.id)}>Cancel</button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div key="sales-table-card" className="card table-wrap">
+            {sSlice.length > 0 ? (
+              <table className="table table-responsive-cards">
+                <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {sSlice.map((inv) => {
+                    const bCls = inv.status === 'Cancelled' ? 'badge-danger' : (inv.paymentStatus === 'Paid' ? 'badge-success' : (inv.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-danger'));
+                    return (
+                      <tr key={inv.id}>
+                        <td data-label="Invoice"><strong>{inv.id}</strong></td>
+                        <td data-label="Date">{inv.date}</td>
+                        <td data-label="Customer">{inv.customerName}</td>
+                        <td data-label="Total" className="num">{formatINRCompact(inv.grandTotal)}</td>
+                        <td data-label="Paid" className="num">{formatINRCompact(inv.paidAmount)}</td>
+                        <td data-label="Balance" className="num">{formatINRCompact(inv.balance)}</td>
+                        <td data-label="Status"><span className={`badge ${bCls}`}>{inv.status === 'Cancelled' ? 'Cancelled' : inv.paymentStatus}</span></td>
+                        <td>
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                            <Link to={`/admin/invoice/${encodeURIComponent(inv.id)}`} className="btn btn-outline btn-sm">Invoice</Link>
+                            {inv.status !== 'Cancelled' && (
+                              <>
+                                <Link to={`/admin/return/${encodeURIComponent(inv.id)}`} className="btn btn-ghost btn-sm">Return</Link>
+                                <button type="button" className="btn btn-ghost btn-sm" onClick={() => cancelInv(inv.id)}>Cancel</button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            ) : (
+              <div className="muted" style={{ padding: 24, textAlign: 'center' }}>No invoices generated yet. Create a bill from POS Billing.</div>
+            )}
           </div>
           <Pagination totalItems={adminData.invoices.length} pageSize={pageSize} currentPage={safeSP} onPageChange={setSalesPage} />
         </>
       ) : (
         <>
-          <div className="card card-body table-wrap">
+          <div key="returns-table-card" className="card card-body table-wrap">
             {rSlice.length > 0 ? (
               <table className="table table-responsive-cards">
                 <thead><tr><th>Return ID</th><th>Invoice</th><th>Date</th><th>Item &amp; Qty</th><th>Condition</th><th>Refund</th><th>Reason</th></tr></thead>
